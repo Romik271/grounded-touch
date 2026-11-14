@@ -10,7 +10,8 @@ export default defineConfig({
       filter: (page) =>
         !page.includes('/long') &&
         !page.includes('/impressum') &&
-        !page.includes('/datenschutz'),
+        !page.includes('/datenschutz') &&
+        !page.includes('/sessions-preview'),
     }),
   ],
   vite: {

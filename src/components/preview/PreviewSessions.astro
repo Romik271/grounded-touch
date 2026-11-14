@@ -1,0 +1,238 @@
+---
+// PREVIEW-ONLY service selection. Five cards driven by PREVIEW_SERVICES
+// (provisional prices, see previewContent.ts). Booking buttons never open
+// Cal.com: they open a local "Booking preview" dialog showing the selected
+// option. No network request, no tracking attribute, no personal data.
+import type { Lang } from '../../i18n/strings';
+import { PREVIEW_SERVICES, previewUi, type PreviewService } from './previewContent';
+
+interface Props {
+  lang?: Lang;
+  // Optional page-local service list (used by /sessions-preview-2/).
+  services?: PreviewService[];
+}
+
+const { lang = 'en', services: serviceList = PREVIEW_SERVICES } = Astro.props;
+const ui = previewUi[lang];
+
+// Lookup table for the client script and dialog, keyed by stable option id.
+const optionData = Object.fromEntries(
+  serviceList.flatMap((s) =>
+    s.options.map((o) => [
+      o.id,
+      {
+        service: s.copy[lang].title,
+        duration: ui.minutes(o.minutes),
+        price: o.price,
+        split: o.split?.[lang] ?? '',
+        bookLabel: ui.book(o.minutes),
+      },
+    ]),
+  ),
+);
+
+const cardClass: Record<PreviewService['size'], string> = {
+  primary: 'bg-paper px-5 md:px-8 py-7 md:py-9 flex flex-col',
+  wide: 'bg-paper border border-terra/25 px-5 md:px-8 py-7 md:py-9 md:col-span-2 md:grid md:grid-cols-12 md:gap-10',
+  compact: 'border border-line px-5 md:px-7 py-6 md:py-7 flex flex-col',
+};
+
+const services = serviceList.map((s) => ({
+  ...s,
+  selected: s.options.find((o) => o.id === s.defaultOption) ?? s.options[0],
+  ...s.copy[lang],
+}));
+---
+
+<section id="sessions" class="bg-ivory pt-6 pb-8 md:pt-8 md:pb-10 scroll-mt-[28px] md:scroll-mt-[68px]">
+  <div class="container-editorial">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 mb-10 md:mb-14">
+      <div class="md:col-span-4 reveal"></div>
+      <div class="md:col-span-8 reveal">
+        <h2 class="h-section max-w-2xl">{ui.sessionsTitle}</h2>
+        <p class="mt-5 lede">{ui.sessionsLede}</p>
+      </div>
+    </div>
+
+    <div id="preview-services" class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+      {services.map((s) => {
+        const compact = s.size === 'compact';
+        const wide = s.size === 'wide';
+        return (
+          <article
+            data-service
+            aria-labelledby={`svc-${s.key}`}
+            class={`reveal rounded-[6px] ${cardClass[s.size]}`}
+          >
+            <div class={wide ? 'md:col-span-6 lg:col-span-7' : ''}>
+              <h3
+                id={`svc-${s.key}`}
+                class={`font-serif text-ink leading-tight ${compact ? 'text-xl md:text-2xl' : 'text-2xl md:text-3xl'}`}
+              >
+                {s.title}
+              </h3>
+              <p class="mt-3 text-ink/70 leading-relaxed max-w-prose2">{s.description}</p>
+            </div>
+
+            <div class={`mt-auto flex flex-col ${wide ? 'md:col-span-6 lg:col-span-5 md:mt-0 md:justify-end' : ''}`}>
+              {s.options.length > 1 ? (
+                <fieldset class="mt-6">
+                  <legend class="index-label mb-3">{ui.durationLegend}</legend>
+                  <div class="inline-flex rounded-[6px] border border-ink/20 overflow-hidden">
+                    {s.options.map((o, i) => (
+                      <label class={`cursor-pointer ${i > 0 ? 'border-l border-ink/20' : ''}`}>
+                        <input
+                          type="radio"
+                          class="peer sr-only"
+                          name={`duration-${s.key}`}
+                          value={o.id}
+                          checked={o.id === s.selected.id}
+                        />
+                        <span class="inline-flex h-[34px] min-w-[5.5rem] items-center justify-center px-4 text-[14px] leading-5 text-ink/70 tabular-nums transition-colors duration-500 ease-gentle hover:text-ink peer-checked:bg-terra/10 peer-checked:font-medium peer-checked:text-ink peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-terra">
+                          {ui.minutes(o.minutes)}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : (
+                <p class="mt-5 text-ink/80">
+                  <span class="index-label mr-2">{ui.durationLegend}</span>
+                  <span class="tabular-nums">{ui.minutes(s.selected.minutes)}</span>
+                </p>
+              )}
+
+              {s.selected.split && (
+                <p data-split aria-live="polite" class="mt-4 text-[15px] leading-relaxed text-ink/80">
+                  {s.selected.split[lang]}
+                </p>
+              )}
+
+              <div class={`${compact ? 'pt-6' : 'pt-7'} flex flex-wrap items-end justify-between gap-x-4 gap-y-4`}>
+                <p class="text-terra leading-none" aria-live="polite">
+                  <span
+                    data-price
+                    class={`font-serif tabular-nums ${compact ? 'text-3xl md:text-4xl' : 'text-4xl md:text-5xl'}`}
+                  >
+                    {s.selected.price}
+                  </span>
+                  <span class={`ml-1 ${compact ? 'text-xl md:text-2xl' : 'text-2xl md:text-3xl'}`}>€</span>
+                </p>
+                <button
+                  type="button"
+                  data-preview-book
+                  data-option={s.selected.id}
+                  aria-haspopup="dialog"
+                  class="btn-primary"
+                >
+                  {ui.book(s.selected.minutes)}
+                </button>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </div>
+
+  <script type="application/json" id="preview-options" set:html={JSON.stringify(optionData)} />
+
+  <dialog id="preview-booking-dialog" aria-labelledby="preview-booking-title" class="preview-dialog w-[calc(100%-3rem)] max-w-md rounded-[6px] bg-ivory p-0 text-ink">
+    <div class="p-6 md:p-8">
+      <h2 id="preview-booking-title" class="font-serif text-2xl md:text-3xl text-ink">{ui.dialog.title}</h2>
+      <dl class="mt-5 border-t border-line">
+        <div class="flex justify-between gap-6 border-b border-line py-3">
+          <dt class="text-stone">{ui.dialog.service}</dt>
+          <dd data-dialog="service" class="text-right"></dd>
+        </div>
+        <div class="flex justify-between gap-6 border-b border-line py-3">
+          <dt class="text-stone">{ui.dialog.duration}</dt>
+          <dd data-dialog="duration" class="text-right tabular-nums"></dd>
+        </div>
+        <div class="flex justify-between gap-6 border-b border-line py-3">
+          <dt class="text-stone">{ui.dialog.price}</dt>
+          <dd data-dialog="price" class="text-right tabular-nums text-terra"></dd>
+        </div>
+        <div data-dialog-split-row class="flex justify-between gap-6 border-b border-line py-3">
+          <dt class="text-stone">{ui.dialog.split}</dt>
+          <dd data-dialog="split" class="text-right"></dd>
+        </div>
+      </dl>
+      <p class="mt-4 text-[15px] leading-relaxed text-stone">{ui.dialog.note}</p>
+      <div class="mt-6 flex justify-end">
+        <button type="button" data-dialog-close class="btn-primary">{ui.dialog.close}</button>
+      </div>
+    </div>
+  </dialog>
+
+  <style>
+    .preview-dialog::backdrop {
+      background: rgb(28 22 17 / 0.55);
+    }
+  </style>
+
+  <script>
+    type OptionInfo = { service: string; duration: string; price: number; split: string; bookLabel: string };
+    const options: Record<string, OptionInfo> = JSON.parse(
+      document.getElementById('preview-options')?.textContent || '{}',
+    );
+
+    // Duration selection → price, CTA label, CTA option id, combination split.
+    document.querySelectorAll<HTMLElement>('#preview-services [data-service]').forEach((card) => {
+      const book = card.querySelector<HTMLButtonElement>('[data-preview-book]');
+      const price = card.querySelector<HTMLElement>('[data-price]');
+      const split = card.querySelector<HTMLElement>('[data-split]');
+      const apply = (id: string) => {
+        const o = options[id];
+        if (!o || !book || !price) return;
+        book.dataset.option = id;
+        book.textContent = o.bookLabel;
+        price.textContent = String(o.price);
+        if (split) split.textContent = o.split;
+      };
+      const radios = card.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+      radios.forEach((r) => r.addEventListener('change', () => r.checked && apply(r.value)));
+      // Browsers may restore a previous radio choice on back/reload; resync.
+      const checked = card.querySelector<HTMLInputElement>('input[type="radio"]:checked');
+      if (checked) apply(checked.value);
+    });
+
+    // Booking preview dialog (native <dialog>: modal focus handling + Escape).
+    const dialog = document.getElementById('preview-booking-dialog') as HTMLDialogElement | null;
+    let trigger: HTMLElement | null = null;
+
+    const fill = (id: string) => {
+      const o = options[id];
+      if (!dialog || !o) return;
+      const set = (key: string, value: string) => {
+        const el = dialog.querySelector<HTMLElement>(`[data-dialog="${key}"]`);
+        if (el) el.textContent = value;
+      };
+      set('service', o.service);
+      set('duration', o.duration);
+      set('price', `${o.price} €`);
+      set('split', o.split);
+      const splitRow = dialog.querySelector<HTMLElement>('[data-dialog-split-row]');
+      if (splitRow) splitRow.classList.toggle('hidden', !o.split);
+    };
+
+    document.querySelectorAll<HTMLButtonElement>('[data-preview-book]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!dialog || !btn.dataset.option) return;
+        fill(btn.dataset.option);
+        trigger = btn;
+        dialog.showModal();
+      });
+    });
+
+    dialog?.querySelector('[data-dialog-close]')?.addEventListener('click', () => dialog.close());
+    // Click on the backdrop (the dialog box itself, outside the padded content).
+    dialog?.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog?.addEventListener('close', () => {
+      trigger?.focus();
+      trigger = null;
+    });
+  </script>
+</section>

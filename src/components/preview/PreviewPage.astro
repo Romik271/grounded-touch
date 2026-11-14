@@ -1,0 +1,140 @@
+---
+// PREVIEW-ONLY homepage variant rendered at /sessions-preview/ and
+// /de/sessions-preview/. Not linked from production; noindex,nofollow;
+// excluded from the sitemap (astro.config.mjs).
+//
+// Isolation (page-scoped, no shared code changed):
+//   • First-party analytics: sets the tracker's existing init guard
+//     (window.__gtAnalyticsInit) before analytics.ts runs, so init() returns
+//     early — no click listener, no page_view, trackById/trackEvent stay no-ops,
+//     nothing reaches the Google Sheets receiver.
+//   • Vercel Web Analytics: the component's documented beforeSend hook
+//     (window.webAnalyticsBeforeSend) drops every event.
+//   • Cal.com: the shared Nav's "Book a session" buttons have their
+//     data-cal-link removed, so BaseLayout's lazy Cal loader never fires; they
+//     scroll to the preview service section instead.
+// Both inline scripts run during parsing, before any deferred module script.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ApproachShort from '../sections/short/ApproachShort.astro';
+import AboutShort from '../sections/short/AboutShort.astro';
+import LegsShort from '../sections/short/LegsShort.astro';
+import ReviewsShort from '../sections/short/ReviewsShort.astro';
+import PreviewHero from './PreviewHero.astro';
+import PreviewSessions from './PreviewSessions.astro';
+import PreviewFaq from './PreviewFaq.astro';
+import type { Lang } from '../../i18n/strings';
+import { t } from '../../i18n/strings';
+import { previewUi, type PreviewService } from './previewContent';
+
+interface Props {
+  lang?: Lang;
+  // Optional page-local overrides (used by /sessions-preview-2/).
+  services?: PreviewService[];
+  langSwitch?: { en: string; de: string };
+}
+
+const { lang = 'en', services, langSwitch } = Astro.props;
+const ui = previewUi[lang];
+---
+
+<BaseLayout lang={lang} title={ui.seoTitle} description={ui.heroLede} noindex>
+  <script is:inline>
+    window.__gtAnalyticsInit = true;
+    window.webAnalyticsBeforeSend = function () { return null; };
+
+    document.querySelectorAll('[data-cal-link]').forEach(function (el) {
+      el.removeAttribute('data-cal-link');
+      el.removeAttribute('data-cal-namespace');
+      el.removeAttribute('data-cal-config');
+      el.removeAttribute('data-track');
+      el.setAttribute('data-preview-scroll', '');
+    });
+
+    document.addEventListener('click', function (e) {
+      var el = e.target && e.target.closest ? e.target.closest('[data-preview-scroll]') : null;
+      if (!el) return;
+      e.preventDefault();
+      var menu = document.getElementById('mobile-menu');
+      if (menu) menu.classList.add('hidden');
+      var target = document.getElementById('sessions');
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
+  </script>
+
+  {langSwitch && (
+    <script is:inline define:vars={{ langSwitch }}>
+      document.querySelectorAll('a[href="/"], a[href="/de/"]').forEach(function (a) {
+        var label = a.textContent.trim();
+        if (label === 'EN') a.setAttribute('href', langSwitch.en);
+        if (label === 'DE') a.setAttribute('href', langSwitch.de);
+      });
+    </script>
+  )}
+
+  <PreviewHero lang={lang} />
+  <ApproachShort lang={lang} />
+  <AboutShort lang={lang} />
+  <LegsShort lang={lang} />
+  <PreviewSessions lang={lang} services={services} />
+  <ReviewsShort lang={lang} />
+  <PreviewFaq lang={lang} />
+
+  {/* Mobile-only floating shortcut, same placement as the production dock.
+      Local scroll only — never opens a calendar. */}
+  <div id="preview-book-dock">
+    <a href="#sessions" data-preview-scroll class="btn-primary">{t(lang).hero.cta}</a>
+  </div>
+
+  <style>
+    #preview-book-dock {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 40;
+      visibility: hidden;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 300ms cubic-bezier(0.22, 0.61, 0.36, 1),
+                  transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1),
+                  visibility 0s linear 300ms;
+    }
+    #preview-book-dock.is-active {
+      visibility: visible;
+      opacity: 1;
+      transform: translateY(0);
+      transition-delay: 0s;
+    }
+    @media (min-width: 768px) {
+      #preview-book-dock {
+        display: none;
+      }
+    }
+  </style>
+
+  <script>
+    // Show the dock on mobile once the hero has scrolled fully above the
+    // viewport, and hide it while any service card is on screen.
+    const dock = document.getElementById('preview-book-dock');
+    const hero = document.getElementById('preview-hero');
+    const services = document.getElementById('preview-services');
+    if (dock && hero && services) {
+      const mq = window.matchMedia('(max-width: 767px)');
+      let heroPassed = false;
+      let servicesVisible = false;
+      const update = () => {
+        dock.classList.toggle('is-active', mq.matches && heroPassed && !servicesVisible);
+      };
+      new IntersectionObserver(([e]) => {
+        if (!e) return;
+        heroPassed = !e.isIntersecting && e.boundingClientRect.bottom <= (e.rootBounds ? e.rootBounds.top : 0);
+        update();
+      }).observe(hero);
+      new IntersectionObserver(([e]) => {
+        if (!e) return;
+        servicesVisible = e.isIntersecting;
+        update();
+      }).observe(services);
+      mq.addEventListener?.('change', update);
+    }
+  </script>
+</BaseLayout>

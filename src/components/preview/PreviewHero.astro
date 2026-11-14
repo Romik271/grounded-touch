@@ -1,0 +1,72 @@
+---
+// PREVIEW-ONLY hero. Same markup and headline as the shared Hero.astro (as
+// rendered on / and /de/), with the preview description and a CTA that only
+// scrolls to the preview service section — it carries no Cal.com link.
+import EditorialImage from '../EditorialImage.astro';
+import type { Lang } from '../../i18n/strings';
+import { t } from '../../i18n/strings';
+import { previewUi } from './previewContent';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const tr = t(lang).hero;
+const ui = previewUi[lang];
+---
+
+<section id="preview-hero" class="bg-ivory">
+  <div class="container-editorial pt-2 md:pt-8 pb-8 md:pb-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+      <div class="lg:col-span-7 reveal">
+        <h1 class="h-display">
+          {tr.titleA}<span class="text-stone">{tr.titleB}</span>
+        </h1>
+
+        <p class="mt-6 lede">
+          {ui.heroLede}
+        </p>
+
+        <p class="mt-6 mb-2 flex items-center gap-1.5 text-[14px] md:text-[15px] font-normal leading-tight text-stone">
+          <svg
+            class="flex-shrink-0"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 6L9 17l-5-5" />
+          </svg>
+          <span>{ui.trustMarker}</span>
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="#sessions" data-preview-scroll class="btn-primary">
+            {tr.cta}
+          </a>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5">
+        <EditorialImage
+          src="/images/hero-opt.jpg"
+          webp="/images/hero-opt.webp"
+          alt={tr.alt}
+          ratio="3/4"
+          variant="stone"
+          priority
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="container-editorial">
+    <div class="rule"></div>
+  </div>
+</section>
