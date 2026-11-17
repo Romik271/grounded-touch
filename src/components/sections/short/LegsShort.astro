@@ -5,10 +5,14 @@ import { t } from '../../../i18n/strings';
 
 interface Props {
   lang?: Lang;
+  // Homepages (/ and /de/) show the oil-massage photo; other users of this
+  // section (preview pages) keep the original legs photo.
+  oilPhoto?: boolean;
 }
 
-const { lang = 'en' } = Astro.props;
+const { lang = 'en', oilPhoto = false } = Astro.props;
 const tr = t(lang).short.legs;
+const photo = oilPhoto ? 'legs-oil-opt' : 'legs-opt';
 ---
 
 <section class="bg-ivory pt-6 pb-8 md:pt-8 md:pb-10">
@@ -25,10 +29,10 @@ const tr = t(lang).short.legs;
     <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-start">
       <div class="md:col-span-7 reveal">
         <EditorialImage
-          src="/images/legs-opt.jpg"
-          webp="/images/legs-opt.webp"
-          avif="/images/legs-opt.avif"
-          alt={tr.alt}
+          src={`/images/${photo}.jpg`}
+          webp={`/images/${photo}.webp`}
+          avif={`/images/${photo}.avif`}
+          alt={oilPhoto ? tr.oilPhotoAlt : tr.alt}
           ratio="4/5"
           variant="wood"
         />

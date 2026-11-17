@@ -11,8 +11,10 @@
 //   • Vercel Web Analytics: the component's documented beforeSend hook
 //     (window.webAnalyticsBeforeSend) drops every event.
 //   • Cal.com: the shared Nav's "Book a session" buttons have their
-//     data-cal-link removed, so BaseLayout's lazy Cal loader never fires; they
-//     scroll to the preview service section instead.
+//     data-cal-link removed; they scroll to the preview service section
+//     instead. On /sessions-preview/ nothing opens Cal.com; on
+//     /sessions-preview-2/ only the service-card buttons (rendered after this
+//     script) carry data-cal-link and use the production embed.
 // Both inline scripts run during parsing, before any deferred module script.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ApproachShort from '../sections/short/ApproachShort.astro';
@@ -21,6 +23,7 @@ import LegsShort from '../sections/short/LegsShort.astro';
 import ReviewsShort from '../sections/short/ReviewsShort.astro';
 import PreviewHero from './PreviewHero.astro';
 import PreviewSessions from './PreviewSessions.astro';
+import Preview2Sessions from './Preview2Sessions.astro';
 import PreviewFaq from './PreviewFaq.astro';
 import type { Lang } from '../../i18n/strings';
 import { t } from '../../i18n/strings';
@@ -31,13 +34,16 @@ interface Props {
   // Optional page-local overrides (used by /sessions-preview-2/).
   services?: PreviewService[];
   langSwitch?: { en: string; de: string };
+  heroLede?: string;
+  // Compact two-card service section with real Cal.com links (variant 2).
+  compactSessions?: boolean;
 }
 
-const { lang = 'en', services, langSwitch } = Astro.props;
+const { lang = 'en', services, langSwitch, heroLede, compactSessions = false } = Astro.props;
 const ui = previewUi[lang];
 ---
 
-<BaseLayout lang={lang} title={ui.seoTitle} description={ui.heroLede} noindex>
+<BaseLayout lang={lang} title={ui.seoTitle} description={heroLede ?? ui.heroLede} noindex>
   <script is:inline>
     window.__gtAnalyticsInit = true;
     window.webAnalyticsBeforeSend = function () { return null; };
@@ -71,11 +77,15 @@ const ui = previewUi[lang];
     </script>
   )}
 
-  <PreviewHero lang={lang} />
+  <PreviewHero lang={lang} lede={heroLede} />
   <ApproachShort lang={lang} />
   <AboutShort lang={lang} />
   <LegsShort lang={lang} />
-  <PreviewSessions lang={lang} services={services} />
+  {compactSessions ? (
+    <Preview2Sessions lang={lang} />
+  ) : (
+    <PreviewSessions lang={lang} services={services} />
+  )}
   <ReviewsShort lang={lang} />
   <PreviewFaq lang={lang} />
 

@@ -1,7 +1,7 @@
 ---
 // PREVIEW-ONLY route, variant 2 (not linked, noindex, excluded from sitemap).
 import PreviewPage from '../../components/preview/PreviewPage.astro';
-import { PREVIEW_2_SERVICES, PREVIEW_2_LANG_SWITCH } from '../../components/preview/preview2Content';
+import { PREVIEW_2_LANG_SWITCH, PREVIEW_2_HERO_LEDE } from '../../components/preview/preview2Content';
 ---
 
-<PreviewPage services={PREVIEW_2_SERVICES} langSwitch={PREVIEW_2_LANG_SWITCH} />
+<PreviewPage compactSessions langSwitch={PREVIEW_2_LANG_SWITCH} heroLede={PREVIEW_2_HERO_LEDE.en} />

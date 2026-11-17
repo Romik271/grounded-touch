@@ -16,7 +16,7 @@ import CalExitFeedback from '../components/CalExitFeedback.astro';
   </div>
   <ApproachShort />
   <AboutShort />
-  <LegsShort />
+  <LegsShort oilPhoto />
   <SessionsShort />
   <ReviewsShort />
   <FaqShort />
@@ -158,7 +158,7 @@ import CalExitFeedback from '../components/CalExitFeedback.astro';
 
       // Visibility state. The floating shortcut is eligible only once the hero
       // (which contains the original top "Book a session" CTA) has scrolled
-      // fully above the viewport, AND while neither the 60- nor the 90-minute
+      // fully above the viewport, AND while neither the Thai nor the Aroma Oil
       // card is intersecting the viewport. That hides it over the cards (and the
       // small gap between them) and shows it both above and below the cards.
       let heroPassed = false;
@@ -196,10 +196,10 @@ import CalExitFeedback from '../components/CalExitFeedback.astro';
       heroObserver.observe(heroWrap);
 
       // Cards: any part of either stacked card visible → hide. Observing both
-      // real card buttons (stable data-track attributes, no text matching)
+      // service cards (stable data-service attribute, no text matching)
       // covers a card taller than the viewport and the gap between the two.
       const cards = document.querySelectorAll(
-        '#sessions button[data-track="book_60min"], #sessions button[data-track="book_90min"]',
+        '#sessions [data-service]',
       );
       if (cards.length) {
         const cardState = new WeakMap();

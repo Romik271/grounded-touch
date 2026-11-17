@@ -148,53 +148,28 @@ export const strings = {
           'People dealing with everyday stress and tension',
         ],
         alt: 'Studio detail - legs at rest under linen',
+        // Homepage photo (LegsShort with oilPhoto).
+        oilPhotoAlt: 'Roman giving an oil massage to a client’s leg on a massage table.',
       },
       sessions: {
-        title: 'Choose your time.',
-        lede: 'Each session is slow, attentive, and adapted to what your body needs.',
-        // TEMPORARY: September availability notice. Safe to remove later —
-        // delete this `notice` block and the notice markup in SessionsShort.astro.
-        notice: {
-          heading: 'LIMITED SEPTEMBER AVAILABILITY',
-          body: 'Away Sep 2–6 & Sep 15–21',
-          // Shown from Sep 5 (Europe/Berlin), once the first absence is over.
-          bodyLate: 'Away Sep 15–21',
-        },
-        // TEMPORARY: Chiang Mai training / availability notice + per-card note.
-        // The final line is split into segments so only the two dates carry
-        // modest emphasis; the exact approved wording is preserved. All three
-        // temporary elements (notice + both card notes) share one Europe/Berlin
-        // cutoff in SessionsShort.astro (9 Nov 2026 00:00). Safe to remove later:
-        // delete this `trainingNotice` block + `cardNote`, their twins in `de`,
-        // and the notice markup + card note + inline script in SessionsShort.astro.
-        trainingNotice: {
-          heading: 'Further training in Chiang Mai',
-          body: 'No sessions: 16 October–9 November.',
-          finalLine: [
-            { strong: false, text: 'Book a session up to ' },
-            { strong: true, text: '15 October' },
-            { strong: false, text: ' or from ' },
-            { strong: true, text: '10 November' },
-            { strong: false, text: ' — bookings are open now.' },
-          ],
-        },
-        cardNote: 'November: from 10 Nov',
+        title: 'Choose your session.',
+        durationLabel: 'duration',
+        durationNote: { 60: 'Focus on selected areas.', 90: 'Time for a full-body session.' },
         minLabel: 'min',
-        bookLabel: 'Book',
-        rows: [
-          {
-            duration: '60',
-            price: '65',
-            title: 'A short pause',
-            text: 'Time enough to settle from head to feet. Ideal for a first visit.',
+        bookLabel: { 60: 'Book 60 min', 90: 'Book 90 min' },
+        cards: {
+          thai: {
+            title: 'Traditional Thai Massage',
+            format: 'Without oil · On a mat',
+            description:
+              'Slow, relaxing bodywork with deeper pressure and assisted stretches, always adapted to you.',
           },
-          {
-            duration: '90',
-            price: '95',
-            title: 'A longer stay',
-            text: 'More room for the body to unwind. The work reaches deeper without pushing.',
+          aromaOil: {
+            title: 'Aroma Oil Massage',
+            format: 'With oil · On a table',
+            description: 'An oil massage with flowing movements to help you relax and switch off.',
           },
-        ],
+        },
         whatsappLabel: 'Book via WhatsApp',
       },
       reviews: {
@@ -406,50 +381,29 @@ export const strings = {
           'Menschen mit alltäglichem Stress und Anspannung',
         ],
         alt: 'Studiodetail - Beine ruhen unter Leinen',
+        // Homepage-Foto (LegsShort mit oilPhoto).
+        oilPhotoAlt: 'Roman bei einer Ölmassage am Bein eines Kunden auf einer Massageliege.',
       },
       sessions: {
-        title: 'Wähle deine Zeit.',
-        lede: 'Jede Session ist ruhig, aufmerksam und auf das abgestimmt, was dein Körper braucht.',
-        // TEMPORARY: September-Verfügbarkeitshinweis. Später entfernbar —
-        // diesen `notice`-Block und das Notice-Markup in SessionsShort.astro löschen.
-        notice: {
-          heading: 'BEGRENZTE VERFÜGBARKEIT IM SEPTEMBER',
-          body: 'Nicht verfügbar: 2.–6. & 15.–21. September',
-          // Ab dem 5. September (Europe/Berlin), sobald die erste Abwesenheit vorbei ist.
-          bodyLate: 'Nicht verfügbar: 15.–21. September',
-        },
-        // TEMPORÄR: Chiang-Mai-Weiterbildungs-/Verfügbarkeitshinweis + Kartennotiz.
-        // Siehe den englischen `trainingNotice`-Block. Später entfernen: diesen
-        // Block + `cardNote`, ihre englischen Gegenstücke und das Notice-Markup +
-        // Kartennotiz + Inline-Skript in SessionsShort.astro löschen.
-        trainingNotice: {
-          heading: 'Weiterbildung in Chiang Mai',
-          body: 'Keine Sessions: 16. Oktober–9. November.',
-          finalLine: [
-            { strong: false, text: 'Termine bis einschließlich ' },
-            { strong: true, text: '15. Oktober' },
-            { strong: false, text: ' und ab dem ' },
-            { strong: true, text: '10. November' },
-            { strong: false, text: ' kannst du bereits jetzt buchen.' },
-          ],
-        },
-        cardNote: 'November: ab 10. Nov.',
+        title: 'Wähle deine Massage.',
+        durationLabel: 'Dauer',
+        durationNote: { 60: 'Fokus auf ausgewählte Körperbereiche.', 90: 'Zeit für eine Ganzkörpermassage.' },
         minLabel: 'Min',
-        bookLabel: 'Buchen',
-        rows: [
-          {
-            duration: '60',
-            price: '65',
-            title: 'Eine kurze Pause',
-            text: 'Genug Zeit, um von Kopf bis Fuß anzukommen. Ideal für den ersten Besuch.',
+        bookLabel: { 60: '60 Min. buchen', 90: '90 Min. buchen' },
+        cards: {
+          thai: {
+            title: 'Traditionelle Thai-Massage',
+            format: 'Ohne Öl · Auf der Matte',
+            description:
+              'Ruhige, entspannende Körperarbeit mit tieferem Druck und unterstützten Dehnungen, individuell auf dich abgestimmt.',
           },
-          {
-            duration: '90',
-            price: '95',
-            title: 'Ein längeres Bleiben',
-            text: 'Mehr Raum, damit dein Körper loslassen kann. Die Arbeit geht tiefer, ohne zu drängen.',
+          aromaOil: {
+            title: 'Aromaölmassage',
+            format: 'Mit Öl · Auf der Massageliege',
+            description:
+              'Eine Ölmassage mit fließenden Bewegungen, die dir hilft, zu entspannen und abzuschalten.',
           },
-        ],
+        },
         whatsappLabel: 'Über WhatsApp buchen',
       },
       reviews: {

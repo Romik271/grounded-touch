@@ -1,4 +1,18 @@
 ---
+// Homepage (/ and /de/) session selection: two cards (Thai, Aroma Oil), each
+// with a 60 / 90 minute selector. The selected duration drives the price,
+// helper text, CTA label, Cal.com event and booking button_id together.
+//
+// Booking: the CTA carries the production data-cal-link / data-cal-namespace
+// attributes, opened by BaseLayout's lazy Cal.com loader (or embed.js's own
+// delegated handler once loaded). Both read the attributes at click time.
+//
+// Tracking (shared analytics.ts, no extra transport):
+//   • booking click — the CTA's data-track is read by the delegated capture
+//     listener (event "click"), so each click records exactly one event with
+//     the service + duration actually opened.
+//   • session_duration_change — sent via window.trackById on a real radio
+//     change only (never on initialization or re-clicking the selected one).
 import type { Lang } from '../../../i18n/strings';
 import { t } from '../../../i18n/strings';
 
@@ -9,228 +23,186 @@ interface Props {
 const { lang = 'en' } = Astro.props;
 const tr = t(lang).short.sessions;
 
-const calLinks = ['grounded-touch/60-min-thai-massage', 'grounded-touch/90-min-thai-massage'];
-const calNamespaces = ['sixty', 'ninety'];
-const trackIds = ['book_60min', 'book_90min'];
-const rows = tr.rows.map((r, i) => ({
-  ...r,
-  calLink: calLinks[i],
-  calNs: calNamespaces[i],
-  trackId: trackIds[i],
-}));
+type Minutes = 60 | 90;
+
+interface SessionOption {
+  id: string;
+  minutes: Minutes;
+  price: number;
+  calLink: string;
+  calNs: 'sixty' | 'ninety';
+  bookTrack: string;
+  durationTrack: string;
+}
+
+// Thai keeps the existing production events and booking button_ids.
+const services: { key: string; copy: (typeof tr.cards)[keyof typeof tr.cards]; options: SessionOption[] }[] = [
+  {
+    key: 'thai',
+    copy: tr.cards.thai,
+    options: [
+      { id: 'thai-60', minutes: 60, price: 65, calLink: 'grounded-touch/60-min-thai-massage', calNs: 'sixty', bookTrack: 'book_60min', durationTrack: 'thai_duration_60' },
+      { id: 'thai-90', minutes: 90, price: 95, calLink: 'grounded-touch/90-min-thai-massage', calNs: 'ninety', bookTrack: 'book_90min', durationTrack: 'thai_duration_90' },
+    ],
+  },
+  {
+    key: 'aroma-oil',
+    copy: tr.cards.aromaOil,
+    options: [
+      { id: 'aroma-oil-60', minutes: 60, price: 80, calLink: 'grounded-touch/aroma-oil-massage-60-min-80', calNs: 'sixty', bookTrack: 'book_aroma_oil_60', durationTrack: 'aroma_oil_duration_60' },
+      { id: 'aroma-oil-90', minutes: 90, price: 110, calLink: 'grounded-touch/aroma-oil-massage-90-min-110', calNs: 'ninety', bookTrack: 'book_aroma_oil_90', durationTrack: 'aroma_oil_duration_90' },
+    ],
+  },
+];
+
+// 60 minutes is the default on both cards.
+const cards = services.map((s) => ({ ...s, selected: s.options[0] }));
+
+// Lookup table for the client script, keyed by stable option id.
+const optionData = Object.fromEntries(
+  services.flatMap((s) =>
+    s.options.map((o) => [
+      o.id,
+      {
+        price: o.price,
+        note: tr.durationNote[o.minutes],
+        bookLabel: tr.bookLabel[o.minutes],
+        calLink: o.calLink,
+        calNs: o.calNs,
+        bookTrack: o.bookTrack,
+        durationTrack: o.durationTrack,
+      },
+    ]),
+  ),
+);
 ---
 
 <section id="sessions" class="bg-ivory pt-6 pb-8 md:pt-8 md:pb-10 scroll-mt-[28px] md:scroll-mt-[68px]">
-  <div class="container-editorial">
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 mb-10 md:mb-14">
-      <div class="md:col-span-4 reveal"></div>
+  <div class="container-editorial px-5 md:px-10 lg:px-14">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 mb-4 md:mb-10">
+      <div class="hidden md:block md:col-span-4 reveal"></div>
       <div class="md:col-span-8 reveal">
-        <h2 class="h-section max-w-2xl">
-          {tr.title}
-        </h2>
-        <p class="mt-5 lede">
-          {tr.lede}
-        </p>
-
-        {/* TEMPORARY: September availability notice. Compact editorial note —
-            not a card. It is only shown during a fixed Europe/Berlin time
-            window (see the inline script below); it renders `hidden` by default
-            so it occupies no space until the script reveals it. To remove later,
-            delete this block, that script, and the `notice` strings in
-            i18n/strings.ts (en + de). */}
-        <div
-          id="sept-availability-notice"
-          hidden
-          data-visible-from="2026-09-13T00:00"
-          data-hide-from="2026-09-19T08:00"
-          class="mt-6 rounded-[6px] border border-terra/30 bg-terra/[0.06] p-5 md:p-6"
-        >
-          <p class="index-label !text-terra">{tr.notice.heading}</p>
-          <p class="mt-2 text-lg md:text-xl font-medium text-ink">{tr.notice.bodyLate}</p>
-        </div>
-
-        {/* Isolated to the notice above: reveal it ONLY within the Europe/Berlin
-            window [data-visible-from, data-hide-from). The current Berlin time is
-            built as a fixed-width 'YYYY-MM-DDTHH:mm' string so the cutoff compare
-            is a plain lexicographic string compare. Runs synchronously (is:inline)
-            so it resolves before paint — no flash. Outside the window the element
-            is removed entirely (no leftover space/margin/border). Touches nothing
-            else on the page. */}
-        <script is:inline>
-          (function () {
-            var el = document.getElementById('sept-availability-notice');
-            if (!el) return;
-            var now;
-            try {
-              var parts = new Intl.DateTimeFormat('en-GB', {
-                timeZone: 'Europe/Berlin',
-                year: 'numeric', month: '2-digit', day: '2-digit',
-                hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-              }).formatToParts(new Date());
-              var v = {};
-              parts.forEach(function (p) { v[p.type] = p.value; });
-              now = v.year + '-' + v.month + '-' + v.day + 'T' + v.hour + ':' + v.minute;
-            } catch (e) {
-              el.remove(); // if the Berlin time can't be read, keep it hidden (no trace)
-              return;
-            }
-            var from = el.getAttribute('data-visible-from');
-            var until = el.getAttribute('data-hide-from');
-            if (now >= from && now < until) {
-              el.removeAttribute('hidden'); // within the window → show
-            } else {
-              el.remove(); // outside the window → no leftover space/margin/border
-            }
-          })();
-        </script>
+        <h2 class="h-section max-w-2xl">{tr.title}</h2>
       </div>
     </div>
 
-    {/* TEMPORARY: Chiang Mai training / availability notice. ONE compact card
-        placed above the complete 60/90-minute card group (full container width →
-        above both cards on desktop, before the first card on mobile). Only the
-        two dates in the final line carry modest font-weight emphasis. Rendered
-        `hidden` so it occupies no space until the shared expiration script
-        (below the cards) reveals it; past the Europe/Berlin cutoff it and both
-        card notes are removed entirely (no leftover space). The negative top
-        margin pulls the card up to ~16px below the intro (nets 16px whether the
-        heading block's mb-10/md:mb-14 collapses or adds); removing the notice on
-        expiry restores the section's original spacing untouched. Copy lives in
-        i18n/strings.ts (short.sessions.trainingNotice, en + de). To remove later,
-        delete this block, the card note, the script, and both trainingNotice +
-        cardNote string blocks. */}
-    <div
-      data-training-expire
-      hidden
-      class="-mt-6 md:-mt-10 mb-4 rounded-[6px] border-l-2 border-terra bg-terra/[0.06] p-3.5"
-    >
-      <p class="text-[15px] font-semibold leading-[1.45] text-ink">{tr.trainingNotice.heading}</p>
-      <p class="mt-1.5 text-[14px] leading-[1.45] text-ink/80">{tr.trainingNotice.body}</p>
-      <p class="mt-1.5 text-[14px] leading-[1.45] text-ink/80">
-        {tr.trainingNotice.finalLine.map((seg) =>
-          seg.strong ? (
-            <strong class="font-medium text-ink">{seg.text}</strong>
-          ) : (
-            <Fragment>{seg.text}</Fragment>
-          ),
-        )}
-      </p>
-    </div>
-
-    <div class="space-y-4 md:space-y-5">
-      {rows.map((r) => (
-        <button
-          type="button"
-          data-cal-link={r.calLink}
-          data-cal-namespace={r.calNs}
-          data-cal-config='{"layout":"month_view"}'
-          data-track={r.trackId}
-          class="reveal grid grid-cols-12 gap-4 md:gap-10 items-start bg-paper hover:bg-line/50 rounded-[6px] px-5 md:px-8 py-7 md:py-10 transition-colors duration-500 ease-gentle text-left w-full"
+    <div id="session-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5">
+      {cards.map((s) => (
+        <article
+          data-service
+          aria-labelledby={`svc-${s.key}`}
+          class="reveal rounded-[6px] bg-paper p-4 md:px-8 md:py-8 flex flex-col"
         >
-          <div class="col-span-3 md:col-span-2">
-            <span class="font-serif text-5xl md:text-7xl text-ink tabular-nums leading-none">{r.duration}</span>
-            <span class="ml-2 index-label">{tr.minLabel}</span>
-          </div>
-          <div class="col-span-9 md:col-span-7">
-            <h3 class="font-serif text-2xl md:text-3xl text-ink leading-tight">{r.title}</h3>
-            <p class="mt-3 text-ink/70 leading-relaxed max-w-prose2">{r.text}</p>
-          </div>
-          <div class="col-span-12 md:col-span-3 flex items-end justify-between md:justify-end gap-6 md:gap-8">
-            <div>
-              <span class="font-serif text-4xl md:text-5xl text-terra tabular-nums leading-none">{r.price}</span>
-              <span class="ml-1 text-2xl md:text-3xl text-terra">€</span>
-            </div>
-            {/* Right-hand group: the temporary November note sits ABOVE the
-                booking link within this one footer row, filling the empty space
-                beside the tall price instead of adding a row below (which had
-                made the cards taller). items-end keeps the booking link at the
-                bottom, aligned with the price bottom. */}
-            <div class="flex flex-col items-end">
-              {/* TEMPORARY: November availability note. Non-interactive text (the
-                  whole card is the booking control; this sits outside the booking
-                  link). `hidden` until the shared expiration script reveals it,
-                  removed entirely at the cutoff so the card returns to its
-                  original layout. Copy: i18n short.sessions.cardNote (en + de). */}
-              <p
-                data-training-expire
-                data-show-from="2026-10-16T08:00:00+02:00"
-                hidden
-                class="mb-1 text-right text-[14px] font-medium leading-[1.45] text-terra"
-              >
-                {tr.cardNote}
+          <h3 id={`svc-${s.key}`} class="font-serif text-2xl md:text-3xl text-ink leading-tight">
+            {s.copy.title}
+          </h3>
+          <p class="mt-1 text-[14px] leading-5 text-terra">{s.copy.format}</p>
+          <p class="mt-2 text-[15px] md:text-base leading-[1.4] text-ink/70 max-w-prose2">{s.copy.description}</p>
+
+          <div class="mt-auto pt-4">
+            <fieldset data-default={s.selected.id}>
+              <legend class="sr-only">{`${s.copy.title}: ${tr.durationLabel}`}</legend>
+              <div class="grid w-[232px] max-w-full grid-cols-2 rounded-[8px] border border-ink/20 overflow-hidden">
+                {s.options.map((o, i) => (
+                  <label class={`block cursor-pointer ${i > 0 ? 'border-l border-ink/20' : ''}`}>
+                    <input
+                      type="radio"
+                      class="peer sr-only"
+                      name={`duration-${s.key}`}
+                      value={o.id}
+                      autocomplete="off"
+                      checked={o.id === s.selected.id}
+                    />
+                    <span class="flex min-h-[44px] w-full items-center justify-center px-3 font-sans text-[17px] leading-6 font-normal text-ink tabular-nums bg-transparent peer-checked:bg-terra/10 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-ink">
+                      {`${o.minutes} ${tr.minLabel}`}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <p data-note aria-live="polite" class="mt-2 text-[14px] leading-5 text-ink/80">
+              {tr.durationNote[s.selected.minutes]}
+            </p>
+
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+              <p class="text-terra leading-none" aria-live="polite">
+                <span data-price class="font-serif tabular-nums text-3xl md:text-5xl">{s.selected.price}</span>
+                <span class="ml-1 text-xl md:text-3xl">€</span>
               </p>
-              <span class="btn-link !text-terra">
-                {tr.bookLabel}
-                <span aria-hidden="true">→</span>
-              </span>
+              <button
+                type="button"
+                data-book
+                data-cal-link={s.selected.calLink}
+                data-cal-namespace={s.selected.calNs}
+                data-cal-config='{"layout":"month_view"}'
+                data-track={s.selected.bookTrack}
+                class="btn-primary"
+              >
+                {tr.bookLabel[s.selected.minutes]}
+              </button>
             </div>
           </div>
-        </button>
+        </article>
       ))}
     </div>
 
-    {/* Shared expiration for all temporary elements: the notice above the cards
-        AND both per-card November notes (every [data-training-expire] element).
-        Placed after the cards so all three exist when the script first runs.
-        All disappear together at the fixed cutoff (9 Nov 2026 00:00 Europe/Berlin,
-        written with its explicit +01:00 offset so the compare is the SAME absolute
-        instant in every visitor timezone), removed so no empty wrapper or reserved
-        spacing remains. An element may additionally carry data-show-from to delay
-        its appearance until a start instant (the card notes: 16 Oct 2026 08:00
-        Berlin); before then it stays `hidden` (display:none → no empty row/gap).
-        Elements ship `hidden`, so nothing flashes before the first check. Re-checks
-        on initial load, when a backgrounded tab returns, on bfcache restore, and on
-        client-side navigation (astro:page-load, if ever added). A browser-limit-safe
-        chained timeout wakes at the next boundary (a note's start, or the cutoff)
-        for a page kept open across it. Idempotent — listeners bind once. */}
-    <script is:inline>
-      (function () {
-        var CUTOFF = Date.parse('2026-11-09T00:00:00+01:00');
-        var MAX_DELAY = 2147483647; // setTimeout 32-bit cap (~24.8 days)
-        var timer = null;
+    <script type="application/json" id="session-options" set:html={JSON.stringify(optionData)} />
 
-        function clear() { if (timer) { clearTimeout(timer); timer = null; } }
+    <script>
+      type OptionInfo = {
+        price: number;
+        note: string;
+        bookLabel: string;
+        calLink: string;
+        calNs: string;
+        bookTrack: string;
+        durationTrack: string;
+      };
+      const options: Record<string, OptionInfo> = JSON.parse(
+        document.getElementById('session-options')?.textContent || '{}',
+      );
 
-        function apply() {
-          var els = document.querySelectorAll('[data-training-expire]');
-          if (!els.length) { clear(); return; }
-          var now = Date.now();
-          if (now >= CUTOFF) {
-            clear();
-            els.forEach(function (el) { el.remove(); }); // no leftover space
-            return;
-          }
-          // Shared cutoff is the next boundary unless an element is still waiting
-          // for its own start time (data-show-from) sooner.
-          var next = CUTOFF;
-          els.forEach(function (el) {
-            var from = el.getAttribute('data-show-from');
-            var start = from ? Date.parse(from) : 0; // no attr → show immediately
-            if (now >= start) {
-              el.removeAttribute('hidden'); // within its window → show
-            } else {
-              el.setAttribute('hidden', ''); // before its start → hidden, no space
-              if (start < next) next = start; // wake to reveal it on time
+      document.querySelectorAll<HTMLElement>('#session-cards [data-service]').forEach((card) => {
+        const book = card.querySelector<HTMLButtonElement>('[data-book]');
+        const price = card.querySelector<HTMLElement>('[data-price]');
+        const note = card.querySelector<HTMLElement>('[data-note]');
+        const apply = (id: string) => {
+          const o = options[id];
+          if (!o || !book || !price || !note) return;
+          price.textContent = String(o.price);
+          note.textContent = o.note;
+          book.textContent = o.bookLabel;
+          book.dataset.calLink = o.calLink;
+          book.dataset.calNamespace = o.calNs;
+          book.dataset.track = o.bookTrack;
+        };
+        const radios = card.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+        radios.forEach((r) =>
+          r.addEventListener('change', () => {
+            if (!r.checked) return;
+            apply(r.value);
+            // A real visitor change only: 'change' never fires for the already
+            // selected radio or for the programmatic initialization below.
+            const id = options[r.value]?.durationTrack;
+            const track = (window as any).trackById;
+            if (id && typeof track === 'function') {
+              try {
+                track(id, 'session_duration_change');
+              } catch (e) { /* analytics must never break the page */ }
             }
-          });
-          clear();
-          // Chain the timeout so a wait longer than the 32-bit cap never
-          // overflows (an overflow would fire immediately and hide it early).
-          var remaining = next - now;
-          timer = setTimeout(apply, remaining > MAX_DELAY ? MAX_DELAY : remaining);
+          }),
+        );
+        // Fresh load always starts at 60 min, even if the browser restored an
+        // earlier radio choice on reload. Runs once per page load; later
+        // choices are kept (bfcache back/forward does not re-run this).
+        const fallback = card.querySelector<HTMLElement>('fieldset')?.dataset.default;
+        const initial = Array.from(radios).find((r) => r.value === fallback) ?? radios[0];
+        if (initial) {
+          initial.checked = true;
+          apply(initial.value);
         }
-
-        apply();
-
-        if (!window.__trainingNoticeBound) {
-          window.__trainingNoticeBound = true;
-          document.addEventListener('visibilitychange', function () {
-            if (document.visibilityState === 'visible') apply();
-          });
-          window.addEventListener('pageshow', apply);
-          document.addEventListener('astro:page-load', apply);
-        }
-      })();
+      });
     </script>
 
     <div class="reveal mt-5 md:mt-6">

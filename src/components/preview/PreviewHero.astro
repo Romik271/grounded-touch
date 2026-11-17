@@ -9,9 +9,11 @@ import { previewUi } from './previewContent';
 
 interface Props {
   lang?: Lang;
+  // Optional page-local description (used by /sessions-preview-2/).
+  lede?: string;
 }
 
-const { lang = 'en' } = Astro.props;
+const { lang = 'en', lede } = Astro.props;
 const tr = t(lang).hero;
 const ui = previewUi[lang];
 ---
@@ -25,7 +27,7 @@ const ui = previewUi[lang];
         </h1>
 
         <p class="mt-6 lede">
-          {ui.heroLede}
+          {lede ?? ui.heroLede}
         </p>
 
         <p class="mt-6 mb-2 flex items-center gap-1.5 text-[14px] md:text-[15px] font-normal leading-tight text-stone">

@@ -1,0 +1,151 @@
+---
+// PREVIEW-ONLY compact service selection for /sessions-preview-2/ and
+// /de/sessions-preview-2/: two cards (Thai, Aroma Oil) driven by
+// PREVIEW_2_SERVICES. Booking buttons carry the production data-cal-link /
+// data-cal-namespace attributes, so BaseLayout's existing Cal.com embed opens
+// the matching event. The duration selector swaps price, explanation and
+// booking link together.
+import type { Lang } from '../../i18n/strings';
+import { previewUi } from './previewContent';
+import { PREVIEW_2_SERVICES, preview2Ui } from './preview2Content';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = 'en' } = Astro.props;
+const ui = previewUi[lang];
+const ui2 = preview2Ui[lang];
+
+const calNs = (minutes: number) => (minutes === 90 ? 'ninety' : 'sixty');
+
+// Lookup table for the client script, keyed by stable option id.
+const optionData = Object.fromEntries(
+  PREVIEW_2_SERVICES.flatMap((s) =>
+    s.options.map((o) => [
+      o.id,
+      {
+        price: o.price,
+        note: ui2.durationNote[o.minutes],
+        bookLabel: ui2.book(o.minutes),
+        calLink: o.calLink,
+        calNs: calNs(o.minutes),
+      },
+    ]),
+  ),
+);
+
+const services = PREVIEW_2_SERVICES.map((s) => ({
+  ...s,
+  selected: s.options.find((o) => o.id === s.defaultOption) ?? s.options[0],
+  ...s.copy[lang],
+}));
+---
+
+<section id="sessions" class="bg-ivory pt-6 pb-8 md:pt-8 md:pb-10 scroll-mt-[28px] md:scroll-mt-[68px]">
+  <div class="container-editorial px-5 md:px-10 lg:px-14">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 mb-4 md:mb-10">
+      <div class="hidden md:block md:col-span-4 reveal"></div>
+      <div class="md:col-span-8 reveal">
+        <h2 class="h-section max-w-2xl">{ui.sessionsTitle}</h2>
+      </div>
+    </div>
+
+    <div id="preview-services" class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5">
+      {services.map((s) => (
+        <article
+          data-service
+          aria-labelledby={`svc-${s.key}`}
+          class="reveal rounded-[6px] bg-paper p-4 md:px-8 md:py-8 flex flex-col"
+        >
+          <h3 id={`svc-${s.key}`} class="font-serif text-2xl md:text-3xl text-ink leading-tight">
+            {s.title}
+          </h3>
+          <p class="mt-1 text-[14px] leading-5 text-terra">{s.format}</p>
+          <p class="mt-2 text-[15px] md:text-base leading-[1.4] text-ink/70 max-w-prose2">{s.description}</p>
+
+          <div class="mt-auto pt-4">
+            <fieldset data-default={s.defaultOption}>
+              <legend class="sr-only">{ui2.durationLabel(s.title)}</legend>
+              <div class="grid w-[232px] max-w-full grid-cols-2 rounded-[8px] border border-ink/20 overflow-hidden">
+                {s.options.map((o, i) => (
+                  <label class={`block cursor-pointer ${i > 0 ? 'border-l border-ink/20' : ''}`}>
+                    <input
+                      type="radio"
+                      class="peer sr-only"
+                      name={`duration-${s.key}`}
+                      value={o.id}
+                      autocomplete="off"
+                      checked={o.id === s.selected.id}
+                    />
+                    <span class="flex min-h-[44px] w-full items-center justify-center px-3 font-sans text-[17px] leading-6 font-normal text-ink tabular-nums bg-transparent peer-checked:bg-terra/10 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-ink">
+                      {ui.minutes(o.minutes)}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <p data-note aria-live="polite" class="mt-2 text-[14px] leading-5 text-ink/80">
+              {ui2.durationNote[s.selected.minutes]}
+            </p>
+
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+              <p class="text-terra leading-none" aria-live="polite">
+                <span data-price class="font-serif tabular-nums text-3xl md:text-5xl">{s.selected.price}</span>
+                <span class="ml-1 text-xl md:text-3xl">€</span>
+              </p>
+              <button
+                type="button"
+                data-book
+                data-cal-link={s.selected.calLink}
+                data-cal-namespace={calNs(s.selected.minutes)}
+                data-cal-config='{"layout":"month_view"}'
+                class="btn-primary"
+              >
+                {ui2.book(s.selected.minutes)}
+              </button>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+
+  <script type="application/json" id="preview-options" set:html={JSON.stringify(optionData)} />
+
+  <script>
+    type OptionInfo = { price: number; note: string; bookLabel: string; calLink: string; calNs: string };
+    const options: Record<string, OptionInfo> = JSON.parse(
+      document.getElementById('preview-options')?.textContent || '{}',
+    );
+
+    // Duration selection → price, explanation, Cal.com event. The link is read
+    // at click time by BaseLayout's lazy loader and embed.js's own handler.
+    document.querySelectorAll<HTMLElement>('#preview-services [data-service]').forEach((card) => {
+      const book = card.querySelector<HTMLButtonElement>('[data-book]');
+      const price = card.querySelector<HTMLElement>('[data-price]');
+      const note = card.querySelector<HTMLElement>('[data-note]');
+      const apply = (id: string) => {
+        const o = options[id];
+        if (!o || !book || !price || !note) return;
+        price.textContent = String(o.price);
+        note.textContent = o.note;
+        book.textContent = o.bookLabel;
+        book.dataset.calLink = o.calLink;
+        book.dataset.calNamespace = o.calNs;
+      };
+      const radios = card.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+      radios.forEach((r) => r.addEventListener('change', () => r.checked && apply(r.value)));
+      // Fresh load always starts at the default (60 min), even if the browser
+      // restored an earlier radio choice on reload. Runs once per page load;
+      // later choices are kept (bfcache back/forward does not re-run this).
+      const fallback = card.querySelector<HTMLElement>('fieldset')?.dataset.default;
+      const initial = Array.from(radios).find((r) => r.value === fallback) ?? radios[0];
+      if (initial) {
+        initial.checked = true;
+        apply(initial.value);
+      }
+    });
+  </script>
+</section>
