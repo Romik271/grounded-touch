@@ -23,7 +23,7 @@ interface Props {
 const { lang = 'en' } = Astro.props;
 const tr = t(lang).short.sessions;
 
-type Minutes = 60 | 90;
+type Minutes = 60 | 90 | 120;
 
 interface SessionOption {
   id: string;
@@ -51,6 +51,10 @@ const services: { key: string; copy: (typeof tr.cards)[keyof typeof tr.cards]; o
     options: [
       { id: 'aroma-oil-60', minutes: 60, price: 80, calLink: 'grounded-touch/aroma-oil-massage-60-min-80', calNs: 'sixty', bookTrack: 'book_aroma_oil_60', durationTrack: 'aroma_oil_duration_60' },
       { id: 'aroma-oil-90', minutes: 90, price: 110, calLink: 'grounded-touch/aroma-oil-massage-90-min-110', calNs: 'ninety', bookTrack: 'book_aroma_oil_90', durationTrack: 'aroma_oil_duration_90' },
+      // 120 min reuses the "ninety" Cal namespace (namespaces only select the
+      // embed instance; data-cal-link picks the event), so booking_completed
+      // tracking already covers it.
+      { id: 'aroma-oil-120', minutes: 120, price: 150, calLink: 'grounded-touch/aroma-oil-massage-120-min-150', calNs: 'ninety', bookTrack: 'book_aroma_oil_120', durationTrack: 'aroma_oil_duration_120' },
     ],
   },
 ];
@@ -89,6 +93,7 @@ const optionData = Object.fromEntries(
     <div id="session-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5">
       {cards.map((s) => (
         <article
+          id={s.key === 'aroma-oil' ? 'oil' : undefined}
           data-service
           aria-labelledby={`svc-${s.key}`}
           class="reveal rounded-[6px] bg-paper p-4 md:px-8 md:py-8 flex flex-col"
@@ -100,11 +105,11 @@ const optionData = Object.fromEntries(
           <p class="mt-2 text-[15px] md:text-base leading-[1.4] text-ink/70 max-w-prose2">{s.copy.description}</p>
 
           <div class="mt-auto pt-4">
-            <fieldset data-default={s.selected.id}>
+            <fieldset data-default={s.selected.id} class={s.options.length === 3 ? "min-w-0" : undefined}>
               <legend class="sr-only">{`${s.copy.title}: ${tr.durationLabel}`}</legend>
-              <div class="grid w-[232px] max-w-full grid-cols-2 rounded-[8px] border border-ink/20 overflow-hidden">
+              <div class={`grid ${s.options.length === 3 ? 'w-[348px] grid-cols-3' : 'w-[232px] grid-cols-2'} max-w-full rounded-[8px] border border-ink/20 overflow-hidden`}>
                 {s.options.map((o, i) => (
-                  <label class={`block cursor-pointer ${i > 0 ? 'border-l border-ink/20' : ''}`}>
+                  <label class={`block min-w-0 cursor-pointer ${i > 0 ? 'border-l border-ink/20' : ''}`}>
                     <input
                       type="radio"
                       class="peer sr-only"
@@ -113,7 +118,7 @@ const optionData = Object.fromEntries(
                       autocomplete="off"
                       checked={o.id === s.selected.id}
                     />
-                    <span class="flex min-h-[44px] w-full items-center justify-center px-3 font-sans text-[17px] leading-6 font-normal text-ink tabular-nums bg-transparent peer-checked:bg-terra/10 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-ink">
+                    <span class={`flex min-h-[44px] w-full min-w-0 items-center justify-center whitespace-nowrap ${s.options.length === 3 ? 'px-1 text-[16px] min-[400px]:px-3 min-[400px]:text-[17px]' : 'px-3 text-[17px]'} font-sans leading-6 font-normal text-ink tabular-nums bg-transparent peer-checked:bg-terra/10 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-ink`}>
                       {`${o.minutes} ${tr.minLabel}`}
                     </span>
                   </label>
@@ -146,6 +151,19 @@ const optionData = Object.fromEntries(
         </article>
       ))}
     </div>
+
+    {/* #oil (ad landing, e.g. /de/#oil): CSS-only — while the oil card is the
+        URL target it moves first in the grid (Thai follows directly below on
+        mobile, to its right on desktop). scroll-margin clears the fixed header
+        (65px mobile / 81px md+) and the 16px .reveal offset, so the card and
+        its heading land fully visible just below the header. */}
+    <style is:global>
+      #oil:target { order: -1; }
+      #oil { scroll-margin-top: 96px; }
+      @media (min-width: 768px) {
+        #oil { scroll-margin-top: 112px; }
+      }
+    </style>
 
     <script type="application/json" id="session-options" set:html={JSON.stringify(optionData)} />
 

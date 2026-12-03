@@ -154,9 +154,9 @@ export const strings = {
       sessions: {
         title: 'Choose your session.',
         durationLabel: 'duration',
-        durationNote: { 60: 'Focus on selected areas.', 90: 'Time for a full-body session.' },
+        durationNote: { 60: 'Focus on selected areas.', 90: 'Time for a full-body session.', 120: 'Extra time for an unhurried full-body session.' },
         minLabel: 'min',
-        bookLabel: { 60: 'Book 60 min', 90: 'Book 90 min' },
+        bookLabel: { 60: 'Book 60 min', 90: 'Book 90 min', 120: 'Book 120 min' },
         cards: {
           thai: {
             title: 'Traditional Thai Massage',
@@ -387,9 +387,9 @@ export const strings = {
       sessions: {
         title: 'Wähle deine Massage.',
         durationLabel: 'Dauer',
-        durationNote: { 60: 'Fokus auf ausgewählte Körperbereiche.', 90: 'Zeit für eine Ganzkörpermassage.' },
+        durationNote: { 60: 'Fokus auf ausgewählte Körperbereiche.', 90: 'Zeit für eine Ganzkörpermassage.', 120: 'Extra Zeit für eine ausgiebige Ganzkörpermassage.' },
         minLabel: 'Min',
-        bookLabel: { 60: '60 Min. buchen', 90: '90 Min. buchen' },
+        bookLabel: { 60: '60 Min. buchen', 90: '90 Min. buchen', 120: '120 Min. buchen' },
         cards: {
           thai: {
             title: 'Traditionelle Thai-Massage',
