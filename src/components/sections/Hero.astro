@@ -9,9 +9,12 @@ interface Props {
   // the CTA. Only passed on /long (experimental) — omitted elsewhere so / and
   // /de/ are unchanged.
   trustMarker?: string;
+  // Optional page-specific hero paragraph (used by / and /de/); defaults to
+  // hero.lede so /long is unchanged.
+  lede?: string;
 }
 
-const { lang = 'en', trustMarker } = Astro.props;
+const { lang = 'en', trustMarker, lede } = Astro.props;
 const tr = t(lang).hero;
 ---
 
@@ -24,7 +27,7 @@ const tr = t(lang).hero;
         </h1>
 
         <p class="mt-6 lede whitespace-pre-line">
-          {tr.lede}
+          {lede ?? tr.lede}
         </p>
 
         {trustMarker && (

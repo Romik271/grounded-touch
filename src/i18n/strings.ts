@@ -104,10 +104,13 @@ export const strings = {
       whatsappLabel: 'Contact Grounded Touch on WhatsApp',
     },
     seo: {
-      title: 'Thai Massage in Munich Schwabing | Grounded Touch',
-      description: 'Thai massage in Munich Schwabing, in a calm private space. Attentive sessions for tired legs, tense muscles, and the whole body. Book 60 or 90 minute appointments online.',
+      title: 'Thai & Aroma Oil Massage in Munich | Grounded Touch',
+      description: 'Traditional Thai massage and aroma oil massage with Roman in Munich-Schwabing. Individual sessions in a calm private space. Choose your massage and book online.',
     },
     short: {
+      // Homepage-only hero paragraph (Hero.astro `lede` prop). hero.lede stays
+      // as-is for /long.
+      heroLede: 'Traditional Thai massage and aroma oil massage in Munich Schwabing. Slow, attentive sessions in a calm private space, adapted to your body.',
       approach: {
         title: 'Three principles guide every session.',
         principles: [
@@ -186,6 +189,10 @@ export const strings = {
       faq: {
         label: 'Questions',
         items: [
+          {
+            q: 'What’s the difference between Thai massage and aroma oil massage?',
+            a: 'Traditional Thai massage takes place on a mat, without oil, and combines pressure with assisted stretches. Aroma oil massage takes place on a massage table and uses flowing movements with oil. Both follow a slow, attentive approach, with pressure adapted to you.',
+          },
           {
             q: 'Where does it happen?',
             a: 'A private space in Munich Schwabing, about 8 minutes on foot from U Münchner Freiheit.\n\nView the approximate location on Google Maps.\n\nThe exact address will be shared in your booking confirmation.',
@@ -337,10 +344,11 @@ export const strings = {
       whatsappLabel: 'Grounded Touch über WhatsApp kontaktieren',
     },
     seo: {
-      title: 'Thai Massage München Schwabing | Grounded Touch',
-      description: 'Thai Massage in München Schwabing, in einem ruhigen privaten Raum. Aufmerksame Behandlungen für müde Beine, verspannte Muskeln und den ganzen Körper. Termine für 60 oder 90 Minuten online buchen.',
+      title: 'Thai-Massage & Aromaölmassage München | Grounded Touch',
+      description: 'Traditionelle Thai-Massage und Aromaölmassage bei Roman in München-Schwabing. Individuelle Sessions in ruhiger Atmosphäre. Massage auswählen und online buchen.',
     },
     short: {
+      heroLede: 'Traditionelle Thai-Massage und Aromaölmassage in München-Schwabing. Ruhige, achtsame Sessions in einem privaten Raum, individuell auf dich abgestimmt.',
       approach: {
         title: 'Drei Prinzipien tragen jede Session.',
         principles: [
@@ -420,6 +428,10 @@ export const strings = {
       faq: {
         label: 'Fragen',
         items: [
+          {
+            q: 'Was ist der Unterschied zwischen Thai-Massage und Aromaölmassage?',
+            a: 'Die traditionelle Thai-Massage findet ohne Öl auf einer Matte statt und verbindet Druck mit unterstützten Dehnungen. Die Aromaölmassage erfolgt auf einer Massageliege mit fließenden Bewegungen und Öl. Beide Massagen sind ruhig und achtsam; den Druck passe ich individuell an dich an.',
+          },
           {
             q: 'Wo findet die Session statt?',
             a: 'Ein privater Raum in München-Schwabing, etwa 8 Gehminuten von der U-Bahn-Station Münchner Freiheit entfernt.\n\nUngefähren Standort in Google Maps ansehen.\n\nDie genaue Adresse erhältst du mit deiner Buchungsbestätigung.',

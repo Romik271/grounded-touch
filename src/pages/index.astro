@@ -8,11 +8,14 @@ import SessionsShort from '../components/sections/short/SessionsShort.astro';
 import ReviewsShort from '../components/sections/short/ReviewsShort.astro';
 import FaqShort from '../components/sections/short/FaqShort.astro';
 import CalExitFeedback from '../components/CalExitFeedback.astro';
+import { strings } from '../i18n/strings';
+
+const seo = strings.en.seo;
 ---
 
-<BaseLayout>
+<BaseLayout title={seo.title} description={seo.description}>
   <div id="short-hero-wrap">
-    <Hero trustMarker="Trained in Chiang Mai, Thailand" />
+    <Hero trustMarker="Trained in Chiang Mai, Thailand" lede={strings.en.short.heroLede} />
   </div>
   <ApproachShort />
   <AboutShort />
