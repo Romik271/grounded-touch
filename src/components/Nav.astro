@@ -19,6 +19,18 @@ const links = [
 const homeHref = lang === 'de' ? '/de/' : '/';
 const enHref = '/';
 const deHref = '/de/';
+
+// Mobile/tablet "DE / EN" text switcher in the header, between the logo and the
+// hamburger: homepages (/ and /de/) only. Desktop keeps its own switcher.
+// Only the OTHER-language link carries data-track / data-track-event, so the
+// shared analytics.ts click listener sends exactly one "language_switch" event
+// (header_mobile_en_to_de / header_mobile_de_to_en) per real switch click.
+const path = Astro.url.pathname;
+const showHeaderLangSwitch = path === '/' || path === '' || path === '/de/' || path === '/de';
+const headerLangLinks = [
+  { code: 'de', label: 'DE', href: deHref },
+  { code: 'en', label: 'EN', href: enHref },
+] as const;
 ---
 
 <header id="site-header" class="fixed top-0 left-0 right-0 z-50 bg-ivory/90 backdrop-blur-md transition-colors duration-500">
@@ -68,6 +80,28 @@ const deHref = '/de/';
       </button>
     </div>
 
+    {showHeaderLangSwitch && (
+      <div class="lg:hidden ml-auto mr-2 flex items-center text-[14px] leading-[14px] text-ink/70">
+        {headerLangLinks.map((l, i) => (
+          <Fragment>
+            {i > 0 && <span class="text-ink/30" aria-hidden="true">/</span>}
+            <a
+              href={l.href}
+              hreflang={l.code}
+              lang={l.code}
+              data-header-lang-link
+              aria-current={lang === l.code ? 'page' : undefined}
+              data-track={lang === l.code ? undefined : `header_mobile_${lang}_to_${l.code}`}
+              data-track-event={lang === l.code ? undefined : 'language_switch'}
+              class={`px-2 py-2.5 transition-colors duration-500 ${lang === l.code ? 'font-semibold text-ink' : 'hover:text-ink'}`}
+            >
+              {l.label}
+            </a>
+          </Fragment>
+        ))}
+      </div>
+    )}
+
     <button
       id="mobile-menu-toggle"
       aria-label={tr.nav.menuOpen}
@@ -80,42 +114,40 @@ const deHref = '/de/';
 
   <div id="header-rule" class="h-px w-full bg-line transition-colors duration-500"></div>
 
-  <div id="mobile-menu" class="lg:hidden hidden border-t border-line bg-ivory">
+  <div id="mobile-menu" class="lg:hidden hidden border-t border-b border-line bg-ivory">
     <nav class="container-editorial flex flex-col py-6 gap-5">
       {links.map((l) => (
         <a href={l.href} class="text-sm text-ink/80 hover:text-ink">
           {l.label}
         </a>
       ))}
-      <div class="flex items-center gap-3 text-[12px] tracking-widelabel pt-2">
-        <a href={enHref} class={lang === 'en' ? 'text-ink' : 'text-ink/50 hover:text-ink'}>EN</a>
-        <span class="text-ink/25">/</span>
-        <a href={deHref} class={lang === 'de' ? 'text-ink' : 'text-ink/50 hover:text-ink'}>DE</a>
+      {/* Legal links (mobile/tablet; desktop shows them in the main nav). */}
+      <div class="flex items-center gap-2 text-[14px] text-ink/70 -mx-2">
+        <a href="/impressum" class="px-2 py-2 hover:text-ink transition-colors duration-500">Impressum</a>
+        <span class="text-ink/30" aria-hidden="true">·</span>
+        <a href="/datenschutz" class="px-2 py-2 hover:text-ink transition-colors duration-500">Datenschutz</a>
       </div>
-      <button
-        type="button"
-        data-cal-link="grounded-touch/60-min-thai-massage"
-        data-cal-namespace="sixty"
-        data-cal-config='{"layout":"month_view"}'
-        data-track="book_session_header"
-        class="btn-primary self-start mt-2"
-      >
-        {tr.nav.book}
-      </button>
     </nav>
   </div>
 </header>
 <div class="h-16 md:h-20"></div>
 
-<!-- Compact legal links shown below the mobile/tablet header (desktop shows
-     these in the main nav instead). Deliberately small and understated. -->
-<div class="lg:hidden container-editorial flex justify-end items-center gap-2 py-1.5 text-[11px] font-normal leading-[1.3] text-ink/70">
-  <a href="/impressum" class="px-1 py-1 -my-1 hover:text-ink transition-colors duration-500">Impressum</a>
-  <span class="text-ink/30" aria-hidden="true">·</span>
-  <a href="/datenschutz" class="px-1 py-1 -my-1 hover:text-ink transition-colors duration-500">Datenschutz</a>
-</div>
-
 <script>
+  // Header language switcher: carry the current query params (e.g. ad params)
+  // and section hash over to the other language's homepage. Starts from the
+  // link's current href, which analytics.ts may already have decorated
+  // (creative / gt_jid), and only adds params the link doesn't already have.
+  document.querySelectorAll<HTMLAnchorElement>('[data-header-lang-link]').forEach((a) =>
+    a.addEventListener('click', () => {
+      const url = new URL(a.href, location.href);
+      new URLSearchParams(location.search).forEach((value, key) => {
+        if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+      });
+      url.hash = location.hash;
+      a.setAttribute('href', url.pathname + url.search + url.hash);
+    })
+  );
+
   const toggle = document.getElementById('mobile-menu-toggle');
   const menu = document.getElementById('mobile-menu');
   toggle?.addEventListener('click', () => menu?.classList.toggle('hidden'));
