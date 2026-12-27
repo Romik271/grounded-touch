@@ -9,8 +9,10 @@ import ReviewsShort from '../../components/sections/short/ReviewsShort.astro';
 import FaqShort from '../../components/sections/short/FaqShort.astro';
 import CalExitFeedback from '../../components/CalExitFeedback.astro';
 import { strings } from '../../i18n/strings';
+import { MOBILE_MASSAGE_ONLY } from '../../config/mobileMode';
 
 const seo = strings.de.seo;
+const mm = strings.de.short.mobileMode;
 ---
 
 <BaseLayout lang="de" title={seo.title} description={seo.description}>
@@ -18,7 +20,8 @@ const seo = strings.de.seo;
     <Hero
       lang="de"
       trustMarker="Ausbildung in Chiang Mai, Thailand"
-      lede={strings.de.short.heroLede}
+      lede={MOBILE_MASSAGE_ONLY ? mm.heroLede : strings.de.short.heroLede}
+      requestMode={MOBILE_MASSAGE_ONLY ? { label: mm.ctaLabel, note: mm.ctaNote } : undefined}
     />
   </div>
   <ApproachShort lang="de" />
@@ -90,7 +93,7 @@ const seo = strings.de.seo;
       const dock = document.getElementById('short-hero-book-dock');
       if (!heroWrap || !dock) return;
 
-      const bookBtn = heroWrap.querySelector('.btn-primary[data-cal-link]');
+      const bookBtn = heroWrap.querySelector('.btn-primary[data-cal-link], .btn-primary[data-hero-cta]');
       if (!bookBtn) return;
       bookBtn.classList.add('short-hero-book-btn');
       // Tracking: hero state vs docked (floating) state need separate button_ids.

@@ -111,6 +111,28 @@ export const strings = {
       // Homepage-only hero paragraph (Hero.astro `lede` prop). hero.lede stays
       // as-is for /long.
       heroLede: 'Traditional Thai massage and aroma oil massage in Munich Schwabing. Slow, attentive sessions in a calm private space, adapted to your body.',
+      // Temporary mobile-massage-only mode (src/config/mobileMode.ts).
+      mobileMode: {
+        bannerTitle: 'Mobile massages in Munich',
+        bannerText: 'Online bookings are temporarily paused. I’m currently offering home visits for sessions of 90 minutes or longer.',
+        bannerCta: 'Request an appointment via WhatsApp →',
+        ctaLabel: 'Request a session',
+        ctaNote: 'Currently offering home visits only.',
+        heroLede: 'Traditional Thai massage and aroma oil massage in Munich. Slow, attentive sessions at your home, adapted to your body.',
+        requestLabel: 'Request via WhatsApp',
+        generalMessage: 'Hi Roman, I’d like to enquire about a home visit in Munich.',
+        serviceMessage: (service: string, minutes: number) =>
+          `Hi Roman, I’d like to enquire about a home visit in Munich for a ${minutes}-minute ${service}.`,
+        // FAQ answer overrides, keyed by the FAQ's analytics id (FaqShort.astro).
+        faq: {
+          faq_where_does_it_happen: {
+            a: 'Appointments currently take place at your home in Munich and are arranged via WhatsApp.',
+          },
+          faq_mobile_massage: {
+            a: 'Yes. Home visits within Munich are currently available for sessions of 90 minutes or longer. Please contact me via WhatsApp so we can discuss your location, travel time and availability.',
+          },
+        },
+      },
       approach: {
         title: 'Three principles guide every session.',
         principles: [
@@ -349,6 +371,26 @@ export const strings = {
     },
     short: {
       heroLede: 'Traditionelle Thai-Massage und Aromaölmassage in München-Schwabing. Ruhige, achtsame Sessions in einem privaten Raum, individuell auf dich abgestimmt.',
+      mobileMode: {
+        bannerTitle: 'Mobile Massagen in München',
+        bannerText: 'Online-Buchungen sind vorübergehend pausiert. Aktuell komme ich für Massagen ab 90 Minuten zu dir nach Hause.',
+        bannerCta: 'Termin per WhatsApp anfragen →',
+        ctaLabel: 'Termin anfragen',
+        ctaNote: 'Aktuell nur Hausbesuche.',
+        heroLede: 'Traditionelle Thai-Massage und Aromaölmassage in München. Ruhige, achtsame Sessions bei dir zu Hause, individuell auf dich abgestimmt.',
+        requestLabel: 'Per WhatsApp anfragen',
+        generalMessage: 'Hallo Roman, ich möchte eine mobile Massage in München anfragen.',
+        serviceMessage: (service: string, minutes: number) =>
+          `Hallo Roman, ich möchte eine mobile Massage in München anfragen: ${service}, ${minutes} Minuten.`,
+        faq: {
+          faq_where_does_it_happen: {
+            a: 'Die Termine finden aktuell bei dir zu Hause in München statt und werden über WhatsApp vereinbart.',
+          },
+          faq_mobile_massage: {
+            a: 'Ja. Mobile Massagen innerhalb Münchens sind aktuell für Massagen ab 90 Minuten möglich. Bitte kontaktiere mich über WhatsApp, damit wir deinen Standort, die Anfahrtszeit und die Verfügbarkeit besprechen können.',
+          },
+        },
+      },
       approach: {
         title: 'Drei Prinzipien tragen jede Session.',
         principles: [

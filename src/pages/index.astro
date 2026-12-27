@@ -9,13 +9,19 @@ import ReviewsShort from '../components/sections/short/ReviewsShort.astro';
 import FaqShort from '../components/sections/short/FaqShort.astro';
 import CalExitFeedback from '../components/CalExitFeedback.astro';
 import { strings } from '../i18n/strings';
+import { MOBILE_MASSAGE_ONLY } from '../config/mobileMode';
 
 const seo = strings.en.seo;
+const mm = strings.en.short.mobileMode;
 ---
 
 <BaseLayout title={seo.title} description={seo.description}>
   <div id="short-hero-wrap">
-    <Hero trustMarker="Trained in Chiang Mai, Thailand" lede={strings.en.short.heroLede} />
+    <Hero
+      trustMarker="Trained in Chiang Mai, Thailand"
+      lede={MOBILE_MASSAGE_ONLY ? mm.heroLede : strings.en.short.heroLede}
+      requestMode={MOBILE_MASSAGE_ONLY ? { label: mm.ctaLabel, note: mm.ctaNote } : undefined}
+    />
   </div>
   <ApproachShort />
   <AboutShort />
@@ -91,7 +97,7 @@ const seo = strings.en.seo;
       const dock = document.getElementById('short-hero-book-dock');
       if (!heroWrap || !dock) return;
 
-      const bookBtn = heroWrap.querySelector('.btn-primary[data-cal-link]');
+      const bookBtn = heroWrap.querySelector('.btn-primary[data-cal-link], .btn-primary[data-hero-cta]');
       if (!bookBtn) return;
       // Tag the button so the arrow-hiding CSS also applies when it lives inside the fixed dock.
       bookBtn.classList.add('short-hero-book-btn');

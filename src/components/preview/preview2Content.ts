@@ -25,6 +25,27 @@ export interface Preview2Service {
 // Thai links are the production events (see sections/short/SessionsShort.astro).
 export const PREVIEW_2_SERVICES: Preview2Service[] = [
   {
+    key: 'aroma-oil',
+    options: [
+      { id: 'aroma-oil-60', minutes: 60, price: 80, calLink: 'grounded-touch/aroma-oil-massage-60-min-80' },
+      { id: 'aroma-oil-90', minutes: 90, price: 110, calLink: 'grounded-touch/aroma-oil-massage-90-min-110' },
+    ],
+    defaultOption: 'aroma-oil-60',
+    copy: {
+      en: {
+        title: 'Aroma Oil Massage',
+        format: 'With oil · On a massage table',
+        description: 'An oil massage with flowing movements to help you relax and switch off.',
+      },
+      de: {
+        title: 'Aromaölmassage',
+        format: 'Mit Öl · Auf der Massageliege',
+        description:
+          'Eine Ölmassage mit fließenden Bewegungen, die dir hilft, zu entspannen und abzuschalten.',
+      },
+    },
+  },
+  {
     key: 'thai',
     options: [
       { id: 'thai-60', minutes: 60, price: 65, calLink: 'grounded-touch/60-min-thai-massage' },
@@ -43,27 +64,6 @@ export const PREVIEW_2_SERVICES: Preview2Service[] = [
         format: 'Ohne Öl · Auf der Matte',
         description:
           'Ruhige, entspannende Körperarbeit mit tieferem Druck und unterstützten Dehnungen, individuell auf dich abgestimmt.',
-      },
-    },
-  },
-  {
-    key: 'aroma-oil',
-    options: [
-      { id: 'aroma-oil-60', minutes: 60, price: 80, calLink: 'grounded-touch/aroma-oil-massage-60-min-80' },
-      { id: 'aroma-oil-90', minutes: 90, price: 110, calLink: 'grounded-touch/aroma-oil-massage-90-min-110' },
-    ],
-    defaultOption: 'aroma-oil-60',
-    copy: {
-      en: {
-        title: 'Aroma Oil Massage',
-        format: 'With oil · On a massage table',
-        description: 'An oil massage with flowing movements to help you relax and switch off.',
-      },
-      de: {
-        title: 'Aromaölmassage',
-        format: 'Mit Öl · Auf der Massageliege',
-        description:
-          'Eine Ölmassage mit fließenden Bewegungen, die dir hilft, zu entspannen und abzuschalten.',
       },
     },
   },

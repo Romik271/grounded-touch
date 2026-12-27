@@ -1,6 +1,7 @@
 ---
 import type { Lang } from '../../../i18n/strings';
 import { t } from '../../../i18n/strings';
+import { MOBILE_MASSAGE_ONLY } from '../../../config/mobileMode';
 
 interface Props {
   lang?: Lang;
@@ -28,7 +29,16 @@ const faqTrackIds = [
 type FaqItem = (typeof tr.items)[number] & {
   link?: { text: string; href: string; track: string; rel?: string };
 };
-const items = tr.items as readonly FaqItem[];
+// Mobile-massage-only mode: replace the location answers (matched by analytics
+// id). An override without a link drops the original link (e.g. the map).
+const faqOverrides: Record<string, { a: string }> = MOBILE_MASSAGE_ONLY ? t(lang).short.mobileMode.faq : {};
+const items = (tr.items as readonly FaqItem[]).map((f, i) => {
+  const o = faqOverrides[faqTrackIds[i]];
+  if (!o) return f;
+  const next: FaqItem = { ...f, a: o.a };
+  if (next.link && !o.a.includes(next.link.text)) delete next.link;
+  return next;
+});
 function splitAnswer(f: FaqItem) {
   if (!f.link) return null;
   const idx = f.a.indexOf(f.link.text);

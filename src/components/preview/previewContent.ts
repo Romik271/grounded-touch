@@ -58,24 +58,6 @@ export interface PreviewService {
 
 export const PREVIEW_SERVICES: PreviewService[] = [
   {
-    key: 'thai',
-    size: 'primary',
-    options: [option('thai-60', 60), option('thai-90', 90)],
-    defaultOption: 'thai-60',
-    copy: {
-      en: {
-        title: 'Thai Massage',
-        description:
-          'Pressure, assisted stretches and attentive bodywork on a floor mat. A clothed session, adapted to how your body feels.',
-      },
-      de: {
-        title: 'Thai-Massage',
-        description:
-          'Drucktechniken, unterstützte Dehnungen und achtsame Körperarbeit auf einer Bodenmatte. Die Massage findet bekleidet statt und wird auf dein Körpergefühl abgestimmt.',
-      },
-    },
-  },
-  {
     key: 'aroma-oil',
     size: 'primary',
     options: [option('aroma-oil-60', 60), option('aroma-oil-90', 90)],
@@ -90,6 +72,24 @@ export const PREVIEW_SERVICES: PreviewService[] = [
         title: 'Aromaölmassage',
         description:
           'Eine ruhige Ölmassage mit fließenden Griffen und Zeit zum Entspannen. Druck und Tempo werden auf dich abgestimmt.',
+      },
+    },
+  },
+  {
+    key: 'thai',
+    size: 'primary',
+    options: [option('thai-60', 60), option('thai-90', 90)],
+    defaultOption: 'thai-60',
+    copy: {
+      en: {
+        title: 'Thai Massage',
+        description:
+          'Pressure, assisted stretches and attentive bodywork on a floor mat. A clothed session, adapted to how your body feels.',
+      },
+      de: {
+        title: 'Thai-Massage',
+        description:
+          'Drucktechniken, unterstützte Dehnungen und achtsame Körperarbeit auf einer Bodenmatte. Die Massage findet bekleidet statt und wird auf dein Körpergefühl abgestimmt.',
       },
     },
   },
