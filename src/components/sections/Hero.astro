@@ -14,7 +14,7 @@ interface Props {
   lede?: string;
   // Homepage mobile-massage-only mode: CTA label + note above it. The CTA then
   // carries no Cal.com attributes (the homepage script scrolls to #sessions).
-  requestMode?: { label: string; note: string };
+  requestMode?: { label: string; note: string | null };
 }
 
 const { lang = 'en', trustMarker, lede, requestMode } = Astro.props;
@@ -53,7 +53,7 @@ const tr = t(lang).hero;
           </p>
         )}
 
-        {requestMode && (
+        {requestMode?.note && (
           <p class="mt-2 mb-3 text-[14px] md:text-[15px] font-normal leading-tight text-stone">{requestMode.note}</p>
         )}
 

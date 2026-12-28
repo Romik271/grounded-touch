@@ -1,13 +1,14 @@
 ---
 import type { Lang } from '../i18n/strings';
 import { t } from '../i18n/strings';
-import { MOBILE_MASSAGE_ONLY } from '../config/mobileMode';
 
 interface Props {
   lang?: Lang;
+  /** Homepages: label for the header CTA (follows the active booking mode). */
+  cta?: { label: string };
 }
 
-const { lang = 'en' } = Astro.props;
+const { lang = 'en', cta } = Astro.props;
 const tr = t(lang);
 
 const links = [
@@ -33,9 +34,11 @@ const headerLangLinks = [
   { code: 'en', label: 'EN', href: enHref },
 ] as const;
 
-// Mobile-massage-only mode: on the homepages the header CTA scrolls to
-// #sessions instead of opening Cal.com.
-const headerRequestMode = MOBILE_MASSAGE_ONLY && showHeaderLangSwitch;
+// Header CTA: scrolls to the homepage session selection, where the active
+// booking mode (online booking / WhatsApp request / paused) is shown. On other
+// pages it links there, so no page opens a booking type that contradicts it.
+const headerCtaHref = cta ? '#sessions' : `${homeHref}#sessions`;
+const headerCtaLabel = cta ? cta.label : tr.nav.book;
 ---
 
 <header id="site-header" class="fixed top-0 left-0 right-0 z-50 bg-ivory/90 backdrop-blur-md transition-colors duration-500">
@@ -73,26 +76,13 @@ const headerRequestMode = MOBILE_MASSAGE_ONLY && showHeaderLangSwitch;
         <span class="text-ink/25">/</span>
         <a href={deHref} class={`transition-colors duration-500 ${lang === 'de' ? 'text-ink' : 'text-ink/40 hover:text-ink'}`}>DE</a>
       </div>
-      {headerRequestMode ? (
-        <a
-          href="#sessions"
-          data-track="book_session_header"
-          class="btn-primary !py-2 !px-5 !text-[13px]"
-        >
-          {tr.short.mobileMode.ctaLabel}
-        </a>
-      ) : (
-        <button
-          type="button"
-          data-cal-link="grounded-touch/60-min-thai-massage"
-          data-cal-namespace="sixty"
-          data-cal-config='{"layout":"month_view"}'
-          data-track="book_session_header"
-          class="btn-primary !py-2 !px-5 !text-[13px]"
-        >
-          {tr.nav.book}
-        </button>
-      )}
+      <a
+        href={headerCtaHref}
+        data-track="book_session_header"
+        class="btn-primary !py-2 !px-5 !text-[13px]"
+      >
+        {headerCtaLabel}
+      </a>
     </div>
 
     {showHeaderLangSwitch && (

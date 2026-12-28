@@ -1,13 +1,15 @@
 ---
 import type { Lang } from '../../../i18n/strings';
 import { t } from '../../../i18n/strings';
-import { MOBILE_MASSAGE_ONLY } from '../../../config/mobileMode';
+import type { FaqOverride } from '../../../booking/view';
 
 interface Props {
   lang?: Lang;
+  /** Answers that depend on the active booking mode, keyed by analytics id. */
+  overrides?: Record<string, FaqOverride>;
 }
 
-const { lang = 'en' } = Astro.props;
+const { lang = 'en', overrides = {} } = Astro.props;
 const tr = t(lang).short.faq;
 
 // Analytics button_ids, one per FAQ item, in the same order the items are
@@ -29,14 +31,14 @@ const faqTrackIds = [
 type FaqItem = (typeof tr.items)[number] & {
   link?: { text: string; href: string; track: string; rel?: string };
 };
-// Mobile-massage-only mode: replace the location answers (matched by analytics
-// id). An override without a link drops the original link (e.g. the map).
-const faqOverrides: Record<string, { a: string }> = MOBILE_MASSAGE_ONLY ? t(lang).short.mobileMode.faq : {};
+// Booking-mode dependent answers (location / availability), matched by
+// analytics id. The original inline link is kept only when its text is still
+// part of the new answer (e.g. the map link in studio modes).
 const items = (tr.items as readonly FaqItem[]).map((f, i) => {
-  const o = faqOverrides[faqTrackIds[i]];
+  const o = overrides[faqTrackIds[i]];
   if (!o) return f;
   const next: FaqItem = { ...f, a: o.a };
-  if (next.link && !o.a.includes(next.link.text)) delete next.link;
+  if (next.link && !(o.keepLink && o.a.includes(next.link.text))) delete next.link;
   return next;
 });
 function splitAnswer(f: FaqItem) {
@@ -75,17 +77,9 @@ function splitAnswer(f: FaqItem) {
           <div class="pt-4 pr-10 text-ink/75 leading-relaxed max-w-prose2 whitespace-pre-line">
             {parts && f.link ? (
               <Fragment>
-                {parts.before}
-                <a
-                  href={f.link.href}
-                  target="_blank"
-                  rel={f.link.rel ?? 'noopener'}
-                  data-track={f.link.track}
-                  class="text-ink border-b border-ink/40 pb-0.5 transition-colors duration-500 ease-gentle hover:border-terra hover:text-terra"
-                >
-                  {f.link.text}
-                </a>
-                {parts.after}
+                {/* Kept on one line: whitespace around the link would otherwise
+                    render as a stray space before the following punctuation. */}
+                {parts.before}<a href={f.link.href} target="_blank" rel={f.link.rel ?? 'noopener'} data-track={f.link.track} class="text-ink border-b border-ink/40 pb-0.5 transition-colors duration-500 ease-gentle hover:border-terra hover:text-terra">{f.link.text}</a>{parts.after}
               </Fragment>
             ) : (
               f.a

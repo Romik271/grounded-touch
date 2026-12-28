@@ -9,36 +9,39 @@ import ReviewsShort from '../components/sections/short/ReviewsShort.astro';
 import FaqShort from '../components/sections/short/FaqShort.astro';
 import CalExitFeedback from '../components/CalExitFeedback.astro';
 import { strings } from '../i18n/strings';
-import { MOBILE_MASSAGE_ONLY } from '../config/mobileMode';
+import { homepageBooking } from '../booking/page';
+
+// Server-rendered on request (cached ~1 min at the CDN) so the booking mode
+// managed in /admin applies without a redeploy.
+export const prerender = false;
 
 const seo = strings.en.seo;
-const mm = strings.en.short.mobileMode;
+const { view: booking, preview } = await homepageBooking(Astro, 'en');
 ---
 
-<BaseLayout title={seo.title} description={seo.description}>
+<BaseLayout title={seo.title} description={seo.description} navCta={{ label: booking.hero.label }} preview={preview}>
   <div id="short-hero-wrap">
     <Hero
       trustMarker="Trained in Chiang Mai, Thailand"
-      lede={MOBILE_MASSAGE_ONLY ? mm.heroLede : strings.en.short.heroLede}
-      requestMode={MOBILE_MASSAGE_ONLY ? { label: mm.ctaLabel, note: mm.ctaNote } : undefined}
+      lede={booking.hero.lede ?? strings.en.short.heroLede}
+      requestMode={{ label: booking.hero.label, note: booking.hero.note }}
     />
   </div>
   <ApproachShort />
   <AboutShort />
   <LegsShort oilPhoto />
-  <SessionsShort />
+  <SessionsShort booking={booking} />
   <ReviewsShort />
-  <FaqShort />
+  <FaqShort overrides={booking.faq} />
 
   <!-- Mobile-only sticky landing spot for the Hero "Book a session" button. -->
   <div id="short-hero-book-dock" aria-hidden="true"></div>
 
-  {/* Exit-feedback for the Cal booking overlay. Reuses the homepage's own
-      "book a massage" WhatsApp destination + its existing whatsapp_contact
-      tracking event. */}
+  {/* Exit-feedback for the Cal booking overlay ("Need another time?"):
+      WhatsApp request for another date, matching the active booking mode. */}
   <CalExitFeedback
-    whatsappHref="https://wa.me/4915233935530?text=Hi%20Roman%2C%20I%20would%20like%20to%20book%20a%20massage."
-    whatsappTrack="whatsapp_contact"
+    whatsappHref={booking.exitFeedback.href}
+    whatsappTrack={booking.exitFeedback.track}
   />
 
   <style>

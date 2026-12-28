@@ -448,6 +448,9 @@ function init(): void {
   // and window.trackEvent remain safe no-ops for any booking/UI caller.
   if (IS_EXCLUDED_BOT) return;
 
+  // Admin preview of the booking configuration: never track admin visits.
+  if (document.documentElement.hasAttribute('data-gt-preview')) return;
+
   document.addEventListener(
     'click',
     (e) => {

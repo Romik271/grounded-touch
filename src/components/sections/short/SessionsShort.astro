@@ -1,100 +1,69 @@
 ---
-// Homepage (/ and /de/) session selection: two cards (Thai, Aroma Oil), each
-// with a 60 / 90 minute selector. The selected duration drives the price,
-// helper text, CTA label, Cal.com event and booking button_id together.
+// Homepage (/ and /de/) session selection: Aroma Oil + Traditional Thai cards,
+// driven by the active booking mode (src/booking/view.ts, managed in /admin).
 //
-// Booking: the CTA carries the production data-cal-link / data-cal-namespace
-// attributes, opened by BaseLayout's lazy Cal.com loader (or embed.js's own
-// delegated handler once loaded). Both read the attributes at click time.
+// Each card has a duration selector; the selected duration drives the price,
+// helper text and the action. The action is either a Cal.com popup (button
+// with data-cal-link, opened by BaseLayout's lazy Cal.com loader) or a
+// WhatsApp enquiry (link) — per option, so e.g. an option without a configured
+// mobile Cal.com link falls back to WhatsApp. Exactly one of the two is
+// visible; the hidden one never carries data-cal-link.
+//
+// Studio + Mobile mode adds a location choice above the cards; each location
+// has its own options, prices stay the same.
 //
 // Tracking (shared analytics.ts, no extra transport):
-//   • booking click — the CTA's data-track is read by the delegated capture
-//     listener (event "click"), so each click records exactly one event with
-//     the service + duration actually opened.
-//   • session_duration_change — sent via window.trackById on a real radio
-//     change only (never on initialization or re-clicking the selected one).
+//   • action click — data-track on the visible action (event "click").
+//   • session_duration_change — window.trackById on a real radio change only.
 import type { Lang } from '../../../i18n/strings';
 import { t } from '../../../i18n/strings';
-import { MOBILE_MASSAGE_ONLY, whatsappHref } from '../../../config/mobileMode';
+import type { BookingView, Location, OptionView } from '../../../booking/view';
 
 interface Props {
   lang?: Lang;
+  booking: BookingView;
 }
 
-const { lang = 'en' } = Astro.props;
+const { lang = 'en', booking } = Astro.props;
 const tr = t(lang).short.sessions;
-const mm = t(lang).short.mobileMode;
+const loc0: Location = booking.defaultLocation;
 
-type Minutes = 60 | 90 | 120;
+// Class sets that depend on the number of visible options (also used by the
+// client script via the JSON data below).
+const GRID = {
+  3: 'grid w-[348px] grid-cols-3 max-w-full rounded-[8px] border border-ink/20 overflow-hidden',
+  2: 'grid w-[232px] grid-cols-2 max-w-full rounded-[8px] border border-ink/20 overflow-hidden',
+};
+const SPAN_BASE =
+  'flex min-h-[44px] w-full min-w-0 items-center justify-center whitespace-nowrap font-sans leading-6 font-normal text-ink tabular-nums bg-transparent peer-checked:bg-terra/10 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-ink';
+const SPAN = {
+  3: `${SPAN_BASE} px-1 text-[16px] min-[400px]:px-3 min-[400px]:text-[17px]`,
+  2: `${SPAN_BASE} px-3 text-[17px]`,
+};
+const labelClass = (visibleIndex: number, available = true) =>
+  `block min-w-0 ${available ? 'cursor-pointer' : 'cursor-not-allowed'} ${visibleIndex < 0 ? 'hidden' : visibleIndex > 0 ? 'border-l border-ink/20' : ''}`.trim();
 
-interface SessionOption {
-  id: string;
-  minutes: Minutes;
-  price: number;
-  calLink: string;
-  calNs: 'sixty' | 'ninety';
-  bookTrack: string;
-  durationTrack: string;
-}
-
-// Thai keeps the existing production events and booking button_ids.
-const services: { key: string; copy: (typeof tr.cards)[keyof typeof tr.cards]; options: SessionOption[] }[] = [
-  {
-    key: 'aroma-oil',
-    copy: tr.cards.aromaOil,
-    options: [
-      { id: 'aroma-oil-60', minutes: 60, price: 80, calLink: 'grounded-touch/aroma-oil-massage-60-min-80', calNs: 'sixty', bookTrack: 'book_aroma_oil_60', durationTrack: 'aroma_oil_duration_60' },
-      { id: 'aroma-oil-90', minutes: 90, price: 110, calLink: 'grounded-touch/aroma-oil-massage-90-min-110', calNs: 'ninety', bookTrack: 'book_aroma_oil_90', durationTrack: 'aroma_oil_duration_90' },
-      // 120 min reuses the "ninety" Cal namespace (namespaces only select the
-      // embed instance; data-cal-link picks the event), so booking_completed
-      // tracking already covers it.
-      { id: 'aroma-oil-120', minutes: 120, price: 150, calLink: 'grounded-touch/aroma-oil-massage-120-min-150', calNs: 'ninety', bookTrack: 'book_aroma_oil_120', durationTrack: 'aroma_oil_duration_120' },
-    ],
-  },
-  {
-    key: 'thai',
-    copy: tr.cards.thai,
-    options: [
-      { id: 'thai-60', minutes: 60, price: 65, calLink: 'grounded-touch/60-min-thai-massage', calNs: 'sixty', bookTrack: 'book_60min', durationTrack: 'thai_duration_60' },
-      { id: 'thai-90', minutes: 90, price: 95, calLink: 'grounded-touch/90-min-thai-massage', calNs: 'ninety', bookTrack: 'book_90min', durationTrack: 'thai_duration_90' },
-    ],
-  },
-];
-
-// Mobile-massage-only mode (src/config/mobileMode.ts): only 90+ minute options
-// are shown (the full option list above stays intact for restoring), and the
-// CTA becomes a WhatsApp enquiry for the selected service + duration, tracked
-// as whatsapp_<service>_<minutes> (e.g. whatsapp_aroma_oil_90).
-const visibleOptions = (s: (typeof services)[number]) =>
-  MOBILE_MASSAGE_ONLY ? s.options.filter((o) => o.minutes >= 90) : s.options;
-const waTrack = (key: string, o: SessionOption) => `whatsapp_${key.replace(/-/g, '_')}_${o.minutes}`;
-
-// The first visible option is the default: 60 min normally, 90 min in
-// mobile-massage-only mode.
-const cards = services.map((s) => {
-  const visible = visibleOptions(s);
-  return { ...s, visible, selected: visible[0] };
+const cards = booking.cards.map((card) => {
+  // All options across the offered locations, in duration order.
+  const all = new Map<string, OptionView>();
+  for (const l of booking.locations) for (const o of card.options[l] ?? []) if (!all.has(o.id)) all.set(o.id, o);
+  const union = [...all.values()].sort((a, b) => a.minutes - b.minutes);
+  const visible = card.options[loc0] ?? [];
+  // Default: the first bookable duration (90 min when 60 is unavailable for mobile).
+  const selected = visible.find((o) => o.available);
+  const n = (visible.length >= 3 ? 3 : 2) as 2 | 3;
+  return { ...card, union, visible, selected, n };
 });
 
-// Lookup table for the client script, keyed by stable option id.
-const optionData = Object.fromEntries(
-  cards.flatMap((s) =>
-    s.visible.map((o) => [
-      o.id,
-      {
-        price: o.price,
-        note: tr.durationNote[o.minutes],
-        bookLabel: MOBILE_MASSAGE_ONLY ? mm.requestLabel : tr.bookLabel[o.minutes],
-        calLink: o.calLink,
-        calNs: o.calNs,
-        bookTrack: MOBILE_MASSAGE_ONLY ? waTrack(s.key, o) : o.bookTrack,
-        durationTrack: o.durationTrack,
-        waHref: MOBILE_MASSAGE_ONLY ? whatsappHref(mm.serviceMessage(s.copy.title, o.minutes)) : '',
-      },
-    ]),
-  ),
-);
-const opt = (id: string) => optionData[id];
+const clientData = {
+  defaultLocation: loc0,
+  minLabel: tr.minLabel,
+  grid: GRID,
+  span: SPAN,
+  cards: Object.fromEntries(booking.cards.map((c) => [c.key, { options: c.options, locationLine: c.locationLine }])),
+};
+const unavailable = (o: OptionView | undefined) => o && !o.available;
+const banner = booking.banner;
 ---
 
 <section id="sessions" class="bg-ivory pt-6 pb-8 md:pt-8 md:pb-10 scroll-mt-[28px] md:scroll-mt-[68px]">
@@ -106,20 +75,39 @@ const opt = (id: string) => optionData[id];
       </div>
     </div>
 
-    {MOBILE_MASSAGE_ONLY && (
-      <div class="mb-3 md:mb-5 rounded-[6px] border border-terra/30 bg-terra/10 p-4 md:px-8 md:py-6">
-        <h3 class="font-serif text-xl md:text-2xl text-ink leading-tight">{mm.bannerTitle}</h3>
-        <p class="mt-1.5 text-[15px] md:text-base leading-[1.4] text-ink/80 max-w-prose2">{mm.bannerText}</p>
+    <div data-booking-banner class="mb-3 md:mb-5 rounded-[6px] border border-terra/30 bg-terra/10 p-4 md:px-8 md:py-6">
+      <h3 class="font-serif text-xl md:text-2xl text-ink leading-tight">{banner.heading}</h3>
+      {banner.description && (
+        <p class="mt-1.5 text-[15px] md:text-base leading-[1.4] text-ink/80 max-w-prose2 whitespace-pre-line">{banner.description}</p>
+      )}
+      {banner.extra && (
+        <p class="mt-2 text-[15px] md:text-base leading-[1.4] font-semibold text-ink max-w-prose2 whitespace-pre-line">{banner.extra}</p>
+      )}
+      {banner.cta && (
         <a
-          href={whatsappHref(mm.generalMessage)}
+          href={banner.cta.href}
           target="_blank"
           rel="noopener"
-          data-track="whatsapp_mobile_banner"
+          data-track={banner.cta.track}
           class="mt-3 inline-block text-[15px] md:text-base font-medium text-terra border-b border-terra/40 pb-0.5 transition-colors duration-500 ease-gentle hover:border-terra"
         >
-          {mm.bannerCta}
+          {banner.cta.label}
         </a>
-      </div>
+      )}
+    </div>
+
+    {booking.choice && (
+      <fieldset data-location-choice class="mb-3 md:mb-5 min-w-0">
+        <legend class="mb-2 text-[14px] leading-5 text-ink/80">{booking.choice.legend}</legend>
+        <div class="grid w-[320px] max-w-full grid-cols-2 rounded-[8px] border border-ink/20 overflow-hidden">
+          {booking.locations.map((l, i) => (
+            <label class={`block min-w-0 cursor-pointer ${i > 0 ? 'border-l border-ink/20' : ''}`}>
+              <input type="radio" class="peer sr-only" name="booking-location" value={l} autocomplete="off" checked={l === loc0} />
+              <span class={SPAN[2]}>{booking.choice!.labels[l]}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
     )}
 
     <div id="session-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5">
@@ -127,76 +115,91 @@ const opt = (id: string) => optionData[id];
         <article
           id={s.key === 'aroma-oil' ? 'oil' : undefined}
           data-service
+          data-card={s.key}
           aria-labelledby={`svc-${s.key}`}
           class="reveal rounded-[6px] bg-paper p-4 md:px-8 md:py-8 flex flex-col"
         >
           <h3 id={`svc-${s.key}`} class="font-serif text-2xl md:text-3xl text-ink leading-tight">
-            {s.copy.title}
+            {s.title}
           </h3>
-          <p class="mt-1 text-[14px] leading-5 text-terra">{s.copy.format}</p>
-          <p class="mt-2 text-[15px] md:text-base leading-[1.4] text-ink/70 max-w-prose2">{s.copy.description}</p>
+          <p class="mt-1 text-[14px] leading-5 text-terra">{s.format}</p>
+          <p data-location-line class={`mt-1 text-[14px] leading-5 font-semibold text-ink ${s.locationLine[loc0] ? '' : 'hidden'}`}>{s.locationLine[loc0]}</p>
+          <p class="mt-2 text-[15px] md:text-base leading-[1.4] text-ink/70 max-w-prose2">{s.description}</p>
 
           <div class="mt-auto pt-4">
-            {s.visible.length === 1 ? (
-              <p class="flex min-h-[44px] items-center font-sans text-[17px] leading-6 font-semibold text-ink tabular-nums">
-                <span class="sr-only">{`${tr.durationLabel}: `}</span>{`${s.selected.minutes} ${tr.minLabel}`}
-              </p>
-            ) : (
-            <fieldset data-default={s.selected.id} class={s.visible.length === 3 ? "min-w-0" : undefined}>
-              <legend class="sr-only">{`${s.copy.title}: ${tr.durationLabel}`}</legend>
-              <div class={`grid ${s.visible.length === 3 ? 'w-[348px] grid-cols-3' : 'w-[232px] grid-cols-2'} max-w-full rounded-[8px] border border-ink/20 overflow-hidden`}>
-                {s.visible.map((o, i) => (
-                  <label class={`block min-w-0 cursor-pointer ${i > 0 ? 'border-l border-ink/20' : ''}`}>
-                    <input
-                      type="radio"
-                      class="peer sr-only"
-                      name={`duration-${s.key}`}
-                      value={o.id}
-                      autocomplete="off"
-                      checked={o.id === s.selected.id}
-                    />
-                    <span class={`flex min-h-[44px] w-full min-w-0 items-center justify-center whitespace-nowrap ${s.visible.length === 3 ? 'px-1 text-[16px] min-[400px]:px-3 min-[400px]:text-[17px]' : 'px-3 text-[17px]'} font-sans leading-6 font-normal text-ink tabular-nums bg-transparent peer-checked:bg-terra/10 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-ink`}>
-                      {`${o.minutes} ${tr.minLabel}`}
-                    </span>
-                  </label>
-                ))}
+            <p
+              data-static-duration
+              class={`flex min-h-[44px] items-center font-sans text-[17px] leading-6 font-semibold text-ink tabular-nums ${s.visible.length === 1 ? '' : 'hidden'}`}
+            >
+              <span class="sr-only">{`${tr.durationLabel}: `}</span><span data-static-value>{s.selected ? `${s.selected.minutes} ${tr.minLabel}` : ''}</span>
+            </p>
+            <fieldset data-duration class={`relative min-w-0 ${s.visible.length > 1 ? '' : 'hidden'}`}>
+              <legend class="sr-only">{`${s.title}: ${tr.durationLabel}`}</legend>
+              <div data-grid class={GRID[s.n]}>
+                {s.union.map((o) => {
+                  const vi = s.visible.findIndex((v) => v.id === o.id);
+                  const off = unavailable(s.visible[vi]);
+                  return (
+                    <label data-option={o.id} class={labelClass(vi, !off)}>
+                      <input
+                        type="radio"
+                        class="peer sr-only"
+                        name={`duration-${s.key}`}
+                        value={o.id}
+                        autocomplete="off"
+                        checked={o.id === s.selected?.id}
+                        aria-disabled={off ? 'true' : undefined}
+                        aria-describedby={off ? `duration-tip-${s.key}` : undefined}
+                      />
+                      {/* Opacity on the text only, so the keyboard focus ring stays fully visible. */}
+                      <span class={SPAN[s.n]}><span data-option-text class={off ? 'opacity-40' : undefined}>{`${o.minutes} ${tr.minLabel}`}</span></span>
+                    </label>
+                  );
+                })}
               </div>
+              {/* Contextual explanation for unavailable durations (no modal). */}
+              <div
+                id={`duration-tip-${s.key}`}
+                data-duration-tip
+                role="tooltip"
+                class="pointer-events-none absolute bottom-full left-0 z-20 mb-2 hidden w-max max-w-[15rem] rounded-[6px] bg-ink px-3 py-2 text-[13px] leading-5 text-ivory shadow-sm"
+              >
+                {booking.unavailableText}
+                <span data-tip-caret aria-hidden="true" class="absolute top-full h-0 w-0 border-x-[6px] border-t-[6px] border-x-transparent border-t-ink"></span>
+              </div>
+              <p data-tip-live aria-live="polite" class="sr-only"></p>
             </fieldset>
-            )}
 
             <p data-note aria-live="polite" class="mt-2 text-[14px] leading-5 text-ink/80">
-              {tr.durationNote[s.selected.minutes]}
+              {s.selected?.note}
             </p>
 
             <div class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
               <p class="text-terra leading-none" aria-live="polite">
-                <span data-price class="font-serif tabular-nums text-3xl md:text-5xl">{s.selected.price}</span>
+                <span data-price class="font-serif tabular-nums text-3xl md:text-5xl">{s.selected?.price}</span>
                 <span class="ml-1 text-xl md:text-3xl">€</span>
               </p>
-              {MOBILE_MASSAGE_ONLY ? (
-                <a
-                  data-book
-                  href={opt(s.selected.id).waHref}
-                  target="_blank"
-                  rel="noopener"
-                  data-track={opt(s.selected.id).bookTrack}
-                  class="btn-primary"
-                >
-                  {mm.requestLabel}
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  data-book
-                  data-cal-link={s.selected.calLink}
-                  data-cal-namespace={s.selected.calNs}
-                  data-cal-config='{"layout":"month_view"}'
-                  data-track={s.selected.bookTrack}
-                  class="btn-primary"
-                >
-                  {tr.bookLabel[s.selected.minutes]}
-                </button>
-              )}
+              <button
+                type="button"
+                data-book-cal
+                data-cal-link={s.selected?.action === 'cal' ? s.selected.calLink : undefined}
+                data-cal-namespace={s.selected?.action === 'cal' ? s.selected.calNs : undefined}
+                data-cal-config={s.selected?.action === 'cal' ? '{"layout":"month_view"}' : undefined}
+                data-track={s.selected?.action === 'cal' ? s.selected.track : undefined}
+                class={`btn-primary ${s.selected?.action === 'cal' ? '' : 'hidden'}`}
+              >
+                {s.selected?.action === 'cal' ? s.selected.label : ''}
+              </button>
+              <a
+                data-book-wa
+                href={s.selected?.action === 'wa' ? s.selected.waHref : undefined}
+                target="_blank"
+                rel="noopener"
+                data-track={s.selected?.action === 'wa' ? s.selected.track : undefined}
+                class={`btn-primary ${s.selected?.action === 'wa' ? '' : 'hidden'}`}
+              >
+                {s.selected?.action === 'wa' ? s.selected.label : ''}
+              </a>
             </div>
           </div>
         </article>
@@ -216,91 +219,243 @@ const opt = (id: string) => optionData[id];
       }
     </style>
 
-    <script type="application/json" id="session-options" set:html={JSON.stringify(optionData)} />
+    <script type="application/json" id="session-options" set:html={JSON.stringify(clientData)} />
 
     <script>
-      type OptionInfo = {
+      type Opt = {
+        id: string;
+        minutes: number;
         price: number;
         note: string;
-        bookLabel: string;
+        durationTrack: string;
+        action: 'cal' | 'wa' | 'none';
+        label: string;
+        track: string;
         calLink: string;
         calNs: string;
-        bookTrack: string;
-        durationTrack: string;
         waHref: string;
+        available: boolean;
       };
-      const options: Record<string, OptionInfo> = JSON.parse(
-        document.getElementById('session-options')?.textContent || '{}',
-      );
+      type Data = {
+        defaultLocation: string;
+        minLabel: string;
+        grid: Record<string, string>;
+        span: Record<string, string>;
+        cards: Record<string, { options: Record<string, Opt[]>; locationLine: Record<string, string> }>;
+      };
+      const data: Data = JSON.parse(document.getElementById('session-options')?.textContent || '{}');
+      let location = data.defaultLocation;
 
-      document.querySelectorAll<HTMLElement>('#session-cards [data-service]').forEach((card) => {
-        const book = card.querySelector<HTMLElement>('[data-book]');
+      const setAction = (card: HTMLElement, o: Opt | undefined) => {
+        const cal = card.querySelector<HTMLElement>('[data-book-cal]');
+        const wa = card.querySelector<HTMLElement>('[data-book-wa]');
+        if (!cal || !wa) return;
+        const showCal = o?.action === 'cal';
+        const showWa = o?.action === 'wa';
+        cal.classList.toggle('hidden', !showCal);
+        wa.classList.toggle('hidden', !showWa);
+        if (showCal && o) {
+          cal.textContent = o.label;
+          cal.dataset.calLink = o.calLink;
+          cal.dataset.calNamespace = o.calNs;
+          cal.dataset.calConfig = '{"layout":"month_view"}';
+          cal.dataset.track = o.track;
+        } else {
+          // Never leave Cal.com attributes on an inactive action.
+          cal.removeAttribute('data-cal-link');
+          cal.removeAttribute('data-cal-namespace');
+          cal.removeAttribute('data-cal-config');
+          cal.removeAttribute('data-track');
+        }
+        if (showWa && o) {
+          wa.textContent = o.label;
+          wa.setAttribute('href', o.waHref);
+          wa.dataset.track = o.track;
+        } else {
+          wa.removeAttribute('href');
+          wa.removeAttribute('data-track');
+        }
+      };
+
+      // ----- Tooltip for unavailable durations -------------------------------
+      let tipTimer = 0;
+      let openTip: HTMLElement | null = null;
+      const hideTip = () => {
+        window.clearTimeout(tipTimer);
+        openTip?.classList.add('hidden');
+        openTip = null;
+      };
+      const showTip = (card: HTMLElement, label: HTMLElement) => {
+        const tip = card.querySelector<HTMLElement>('[data-duration-tip]');
+        const fieldset = card.querySelector<HTMLElement>('[data-duration]');
+        if (!tip || !fieldset) return;
+        hideTip();
+        tip.classList.remove('hidden');
+        // Anchor above the tapped option, kept inside the card.
+        const fr = fieldset.getBoundingClientRect();
+        const lr = label.getBoundingClientRect();
+        const cardRight = card.getBoundingClientRect().right - 8;
+        const left = Math.max(0, Math.min(lr.left - fr.left, cardRight - fr.left - tip.offsetWidth));
+        tip.style.left = `${left}px`;
+        const caret = tip.querySelector<HTMLElement>('[data-tip-caret]');
+        if (caret) caret.style.left = `${Math.max(8, lr.left - fr.left - left + lr.width / 2 - 6)}px`;
+        // Screen readers: announce the explanation once.
+        const live = card.querySelector<HTMLElement>('[data-tip-live]');
+        if (live) {
+          live.textContent = '';
+          window.setTimeout(() => (live.textContent = tip.textContent?.trim() || ''), 30);
+        }
+        openTip = tip;
+        tipTimer = window.setTimeout(hideTip, 3000);
+      };
+      document.addEventListener('pointerdown', (e) => {
+        if (openTip && !(e.target as Element)?.closest?.('label[data-option]')) hideTip();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') hideTip();
+      });
+      // Demand signal only — a separate event name, never a booking attempt.
+      const trackUnavailable = (o: Opt) => {
+        const track = (window as any).trackById;
+        if (o.track && typeof track === 'function') {
+          try {
+            track(o.track, 'unavailable_duration_tap');
+          } catch (e) { /* analytics must never break the page */ }
+        }
+      };
+      const onUnavailable = (card: HTMLElement, label: HTMLElement, o: Opt) => {
+        showTip(card, label);
+        trackUnavailable(o);
+      };
+
+      const apply = (card: HTMLElement, o: Opt | undefined) => {
+        if (o) card.dataset.selected = o.id;
         const price = card.querySelector<HTMLElement>('[data-price]');
         const note = card.querySelector<HTMLElement>('[data-note]');
-        const apply = (id: string) => {
-          const o = options[id];
-          if (!o || !book || !price || !note) return;
-          price.textContent = String(o.price);
-          note.textContent = o.note;
-          book.textContent = o.bookLabel;
-          if (o.waHref) {
-            // Mobile-massage-only mode: WhatsApp enquiry link, never Cal.com.
-            book.setAttribute('href', o.waHref);
-          } else {
-            book.dataset.calLink = o.calLink;
-            book.dataset.calNamespace = o.calNs;
+        if (price) price.textContent = o ? String(o.price) : '';
+        if (note) note.textContent = o ? o.note : '';
+        setAction(card, o);
+      };
+
+      const optionsFor = (card: HTMLElement): Opt[] => data.cards[card.dataset.card || '']?.options[location] || [];
+
+      // Show the options of the current location; keep the selection when it
+      // is still offered, otherwise select the first (shortest) option.
+      const render = (card: HTMLElement, keepSelection: boolean) => {
+        const list = optionsFor(card);
+        const n = list.length >= 3 ? '3' : '2';
+        const grid = card.querySelector<HTMLElement>('[data-grid]');
+        if (grid) grid.className = data.grid[n];
+        card.querySelectorAll<HTMLElement>('label[data-option]').forEach((label) => {
+          const i = list.findIndex((o) => o.id === label.dataset.option);
+          const off = i >= 0 && !list[i].available;
+          label.className = `block min-w-0 ${off ? 'cursor-not-allowed' : 'cursor-pointer'} ${i < 0 ? 'hidden' : i > 0 ? 'border-l border-ink/20' : ''}`.trim();
+          const span = label.querySelector('span');
+          if (span) span.className = data.span[n];
+          label.querySelector('[data-option-text]')?.classList.toggle('opacity-40', off);
+          const input = label.querySelector('input');
+          if (input) {
+            if (off) {
+              input.setAttribute('aria-disabled', 'true');
+              input.setAttribute('aria-describedby', `duration-tip-${card.dataset.card}`);
+            } else {
+              input.removeAttribute('aria-disabled');
+              input.removeAttribute('aria-describedby');
+            }
           }
-          book.dataset.track = o.bookTrack;
-        };
-        const radios = card.querySelectorAll<HTMLInputElement>('input[type="radio"]');
-        radios.forEach((r) =>
+        });
+        hideTip();
+        card.querySelector('[data-duration]')?.classList.toggle('hidden', list.length <= 1);
+        card.querySelector('[data-static-duration]')?.classList.toggle('hidden', list.length !== 1);
+        const staticValue = card.querySelector('[data-static-value]');
+        if (staticValue) staticValue.textContent = list[0] ? `${list[0].minutes} ${data.minLabel}` : '';
+        const line = card.querySelector('[data-location-line]');
+        if (line) line.textContent = data.cards[card.dataset.card || '']?.locationLine[location] || '';
+
+        const radios = Array.from(card.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+        const current = radios.find((r) => r.checked)?.value;
+        // Keep the selection if it is still bookable here (e.g. switching from
+        // Studio 60 min to Mobile selects 90 min).
+        const chosen =
+          (keepSelection && list.find((o) => o.id === current && o.available)) || list.find((o) => o.available);
+        radios.forEach((r) => (r.checked = r.value === chosen?.id));
+        apply(card, chosen);
+      };
+
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('#session-cards [data-service]'));
+      cards.forEach((card) => {
+        // Pointer taps and Space on an unavailable option: cancel the selection
+        // (selected duration, price and CTA stay unchanged) and explain.
+        card.querySelectorAll<HTMLElement>('label[data-option]').forEach((label) =>
+          label.addEventListener('click', (e) => {
+            const o = optionsFor(card).find((x) => x.id === label.dataset.option);
+            if (!o || o.available) return;
+            e.preventDefault();
+            onUnavailable(card, label, o);
+          }),
+        );
+        card.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((r) =>
           r.addEventListener('change', () => {
             if (!r.checked) return;
-            apply(r.value);
+            const o = optionsFor(card).find((x) => x.id === r.value);
+            if (o && !o.available) {
+              // Arrow-key navigation landed on it: restore the previous choice.
+              const prev = card.querySelector<HTMLInputElement>(`input[type="radio"][value="${card.dataset.selected}"]`);
+              if (prev) prev.checked = true;
+              const label = r.closest<HTMLElement>('label');
+              if (label) onUnavailable(card, label, o);
+              return;
+            }
+            apply(card, o);
             // A real visitor change only: 'change' never fires for the already
             // selected radio or for the programmatic initialization below.
-            const id = options[r.value]?.durationTrack;
             const track = (window as any).trackById;
-            if (id && typeof track === 'function') {
+            if (o?.durationTrack && typeof track === 'function') {
               try {
-                track(id, 'session_duration_change');
+                track(o.durationTrack, 'session_duration_change');
               } catch (e) { /* analytics must never break the page */ }
             }
           }),
         );
-        // Fresh load always starts at 60 min, even if the browser restored an
-        // earlier radio choice on reload. Runs once per page load; later
-        // choices are kept (bfcache back/forward does not re-run this).
-        const fallback = card.querySelector<HTMLElement>('fieldset')?.dataset.default;
-        const initial = Array.from(radios).find((r) => r.value === fallback) ?? radios[0];
-        if (initial) {
-          initial.checked = true;
-          apply(initial.value);
-        }
+        // Fresh load always starts at the first offered duration, even if the
+        // browser restored an earlier radio choice on reload.
+        render(card, false);
+      });
+
+      // Studio + Mobile: location choice.
+      document.querySelectorAll<HTMLInputElement>('input[name="booking-location"]').forEach((r) => {
+        r.checked = r.value === data.defaultLocation;
+        r.addEventListener('change', () => {
+          if (!r.checked) return;
+          location = r.value;
+          cards.forEach((card) => render(card, true));
+        });
       });
     </script>
 
-    <div class="reveal mt-5 md:mt-6">
-      <a
-        href={MOBILE_MASSAGE_ONLY ? whatsappHref(mm.generalMessage) : 'https://wa.me/4915233935530?text=Hi%20Roman%2C%20I%20would%20like%20to%20book%20a%20massage.'}
-        target="_blank"
-        rel="noopener"
-        data-track="whatsapp_contact"
-        class="inline-flex items-center gap-3 rounded-full border border-ink/25 text-ink px-7 py-4 text-base md:text-lg transition-colors duration-500 ease-gentle hover:border-ink hover:bg-ink hover:text-ivory"
-        aria-label={tr.whatsappLabel}
-      >
-        <svg
-          aria-hidden="true"
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="currentColor"
+    {booking.secondary && (
+      <div class="reveal mt-5 md:mt-6">
+        <a
+          href={booking.secondary.href}
+          target="_blank"
+          rel="noopener"
+          data-track={booking.secondary.track}
+          class="inline-flex items-center gap-3 rounded-full border border-ink/25 text-ink px-7 py-4 text-base md:text-lg transition-colors duration-500 ease-gentle hover:border-ink hover:bg-ink hover:text-ivory"
+          aria-label={booking.secondary.label}
         >
-          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
-          <path d="M20.52 3.449C18.24 1.245 15.24 0 12.045 0 5.463 0 .104 5.334.101 11.892c0 2.096.549 4.14 1.595 5.945L0 24l6.335-1.652c1.746.943 3.71 1.444 5.71 1.447h.006c6.585 0 11.946-5.336 11.949-11.896 0-3.176-1.24-6.165-3.495-8.411m-8.475 18.297h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.975 1.001-3.635-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.002-5.45 4.459-9.887 9.942-9.887 2.654 0 5.148 1.032 7.021 2.905a9.82 9.82 0 0 1 2.909 6.99c-.002 5.45-4.458 9.878-9.935 9.878"/>
-        </svg>
-        <span>{tr.whatsappLabel}</span>
-      </a>
-    </div>
+          <svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+          >
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.263.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
+            <path d="M20.52 3.449C18.24 1.245 15.24 0 12.045 0 5.463 0 .104 5.334.101 11.892c0 2.096.549 4.14 1.595 5.945L0 24l6.335-1.652c1.746.943 3.71 1.444 5.71 1.447h.006c6.585 0 11.946-5.336 11.949-11.896 0-3.176-1.24-6.165-3.495-8.411m-8.475 18.297h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.975 1.001-3.635-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.002-5.45 4.459-9.887 9.942-9.887 2.654 0 5.148 1.032 7.021 2.905a9.82 9.82 0 0 1 2.909 6.99c-.002 5.45-4.458 9.878-9.935 9.878"/>
+          </svg>
+          <span>{booking.secondary.label}</span>
+        </a>
+      </div>
+    )}
   </div>
 </section>

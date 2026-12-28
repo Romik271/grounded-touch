@@ -11,6 +11,10 @@ interface Props {
   description?: string;
   lang?: Lang;
   noindex?: boolean | string;
+  /** Homepages: header CTA label (scrolls to #sessions). */
+  navCta?: { label: string };
+  /** Admin preview of the booking configuration for a date (no analytics). */
+  preview?: { date: string; mode: string } | null;
 }
 
 const {
@@ -18,6 +22,8 @@ const {
   description = 'Thai massage in Munich Schwabing, in a calm private space. Attentive sessions for tired legs, tense muscles, and the whole body. Book 60 or 90 minute appointments online.',
   lang = 'en',
   noindex = false,
+  navCta,
+  preview = null,
 } = Astro.props;
 
 const robotsContent =
@@ -36,7 +42,7 @@ const ogImageUrl = new URL('/images/hero-opt.jpg', Astro.site).href;
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-gt-preview={preview ? '' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -120,6 +126,10 @@ const ogImageUrl = new URL('/images/hero-opt.jpg', Astro.site).href;
         Cal("init", "ninety", { origin: "https://cal.com" });
         Cal.ns.ninety("ui", { hideEventTypeDetails: false, layout: "month_view" });
 
+        // Mobile-massage event types (booking management, /admin).
+        Cal("init", "mobile", { origin: "https://cal.com" });
+        Cal.ns.mobile("ui", { hideEventTypeDetails: false, layout: "month_view" });
+
         // Cal.com Embed Events API → analytics. Only the meaningful booking
         // completion is tracked (booking_completed) via the shared trackById.
         // Registered per namespace (sixty, ninety) before any popup opens.
@@ -128,6 +138,13 @@ const ogImageUrl = new URL('/images/hero-opt.jpg', Astro.site).href;
         };
         ["sixty", "ninety"].forEach(function (ns) {
           Cal.ns[ns]("on", { action: "bookingSuccessfulV2", callback: trackBookingCompleted });
+        });
+        // Mobile bookings: same event name (booking_completed), distinct button_id.
+        Cal.ns.mobile("on", {
+          action: "bookingSuccessfulV2",
+          callback: function () {
+            if (typeof window.trackById === "function") window.trackById("booking_completed_mobile", "booking_completed");
+          },
         });
 
         // Flush any callbacks waiting for Cal to be initialized (e.g. /long
@@ -158,7 +175,12 @@ const ogImageUrl = new URL('/images/hero-opt.jpg', Astro.site).href;
     </script>
   </head>
   <body>
-    <Nav lang={lang} />
+    <Nav lang={lang} cta={navCta} />
+    {preview && (
+      <div class="fixed bottom-3 left-3 z-[60] rounded-[6px] border border-ink/20 bg-ivory/95 px-3 py-2 text-[13px] leading-5 text-ink shadow-sm">
+        <strong>Preview</strong> · {preview.date} · {preview.mode} · <a class="underline" href="/admin">Admin</a>
+      </div>
+    )}
     <main>
       <slot />
     </main>
@@ -168,7 +190,7 @@ const ogImageUrl = new URL('/images/hero-opt.jpg', Astro.site).href;
         reach/audience measurement (visits, page views, referrers,
         device/browser). Independent of the first-party detailed analytics
         below. Rendered once per page (single initialization). */}
-    <Analytics />
+    {!preview && <Analytics />}
 
     <script>
       import '../scripts/analytics.ts';
