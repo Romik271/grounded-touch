@@ -114,7 +114,7 @@ export const DEFAULT_BANNERS: Record<BookingMode, Record<Lang, BannerCopy>> = {
     de: {
       heading: 'Mobile Massagen in München',
       description:
-        'Mobile Massagen können diese Woche direkt online gebucht werden. Für andere Termine kontaktiere mich bitte per WhatsApp.',
+        'Mobile Massagen können diese Woche direkt online gebucht werden. Für andere Termine kontaktiere mich über WhatsApp.',
       extra: 'Alle Massagen finden bei dir zu Hause statt.',
     },
   },

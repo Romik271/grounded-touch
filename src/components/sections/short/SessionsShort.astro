@@ -78,7 +78,16 @@ const banner = booking.banner;
     <div data-booking-banner class="mb-3 md:mb-5 rounded-[6px] border border-terra/30 bg-terra/10 p-4 md:px-8 md:py-6">
       <h3 class="font-serif text-xl md:text-2xl text-ink leading-tight">{banner.heading}</h3>
       {banner.description && (
-        <p class="mt-1.5 text-[15px] md:text-base leading-[1.4] text-ink/80 max-w-prose2 whitespace-pre-line">{banner.description}</p>
+        <p class="mt-1.5 text-[15px] md:text-base leading-[1.4] text-ink/80 max-w-prose2 whitespace-pre-line">
+          {banner.descriptionLink ? (
+            <Fragment>
+              {/* Kept on one line so no stray whitespace appears around the link. */}
+              {banner.descriptionLink.before}<a href={banner.descriptionLink.href} target="_blank" rel="noopener" data-track={banner.descriptionLink.track} class="underline decoration-terra decoration-1 underline-offset-[3px] transition-colors duration-500 ease-gentle hover:text-terra">{banner.descriptionLink.text}</a>{banner.descriptionLink.after}
+            </Fragment>
+          ) : (
+            banner.description
+          )}
+        </p>
       )}
       {banner.extra && (
         <p class="mt-2 text-[15px] md:text-base leading-[1.4] font-semibold text-ink max-w-prose2 whitespace-pre-line">{banner.extra}</p>

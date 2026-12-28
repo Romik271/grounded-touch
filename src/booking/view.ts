@@ -105,6 +105,7 @@ const COPY = {
     faqHomePaused: 'New appointments are currently paused. Please contact me via WhatsApp for details.',
     mapText: 'View the approximate location on Google Maps.',
     unavailable: (min: number) => `Mobile massages are available from ${min} minutes.`,
+    waPhrase: /contact me (?:via|on|through) WhatsApp/i,
   },
   de: {
     hero: {
@@ -158,6 +159,7 @@ const COPY = {
     faqHomePaused: 'Neue Termine sind aktuell pausiert. Bitte kontaktiere mich über WhatsApp für Details.',
     mapText: 'Ungefähren Standort in Google Maps ansehen.',
     unavailable: (min: number) => `Mobile Massagen sind ab ${min} Minuten möglich.`,
+    waPhrase: /kontaktiere mich (?:bitte )?(?:über|per) WhatsApp/i,
   },
 };
 
@@ -206,7 +208,14 @@ export interface BookingView {
   locations: Location[];
   defaultLocation: Location;
   hero: { label: string; note: string | null; lede: string | null };
-  banner: { heading: string; description: string; extra: string; cta: CtaView | null };
+  banner: {
+    heading: string;
+    description: string;
+    extra: string;
+    cta: CtaView | null;
+    /** Inline WhatsApp link inside the description ("contact me via WhatsApp"). */
+    descriptionLink: { before: string; text: string; after: string; href: string; track: string } | null;
+  };
   choice: { legend: string; labels: Record<Location, string> } | null;
   cards: CardView[];
   secondary: CtaView | null;
@@ -334,13 +343,29 @@ export function buildView(config: BookingConfig, lang: Lang, date: string): Book
     faq.faq_where_does_it_happen = { a: c.faqWhereStudio(s.studioLocation[lang]), keepLink: true };
   }
 
+  // While online booking is open, the banner's "contact me via WhatsApp" phrase
+  // (also in custom admin texts) becomes an inline link for alternative dates.
+  let descriptionLink: BookingView['banner']['descriptionLink'] = null;
+  if (anyOnline) {
+    const m = c.waPhrase.exec(b.description);
+    if (m) {
+      descriptionLink = {
+        before: b.description.slice(0, m.index),
+        text: m[0],
+        after: b.description.slice(m.index + m[0].length),
+        href: wa(c.msgAltDate[scope]),
+        track: 'whatsapp_alt_date_banner',
+      };
+    }
+  }
+
   return {
     mode,
     periodId: r.period?.id ?? null,
     locations,
     defaultLocation: locations[0],
     hero: { label: heroLabel, note, lede },
-    banner: { heading: b.heading, description: b.description, extra: b.extra, cta: bannerCta },
+    banner: { heading: b.heading, description: b.description, extra: b.extra, cta: bannerCta, descriptionLink },
     choice: locations.length > 1 ? { legend: c.choiceLegend, labels: { mobile: c.choiceMobile, studio: c.choiceStudio } } : null,
     cards,
     secondary,
