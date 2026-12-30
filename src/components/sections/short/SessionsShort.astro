@@ -10,7 +10,8 @@
 // visible; the hidden one never carries data-cal-link.
 //
 // Studio + Mobile mode adds a location choice above the cards; each location
-// has its own options, prices stay the same.
+// has its own options, prices stay the same. Mobile-only modes show a compact,
+// static location selector instead (mobile selected, studio unavailable).
 //
 // Tracking (shared analytics.ts, no extra transport):
 //   • action click — data-track on the visible action (event "click").
@@ -40,8 +41,8 @@ const SPAN = {
   3: `${SPAN_BASE} px-1 text-[16px] min-[400px]:px-3 min-[400px]:text-[17px]`,
   2: `${SPAN_BASE} px-3 text-[17px]`,
 };
-const labelClass = (visibleIndex: number, available = true) =>
-  `block min-w-0 ${available ? 'cursor-pointer' : 'cursor-not-allowed'} ${visibleIndex < 0 ? 'hidden' : visibleIndex > 0 ? 'border-l border-ink/20' : ''}`.trim();
+const labelClass = (visibleIndex: number) =>
+  `block min-w-0 cursor-pointer ${visibleIndex < 0 ? 'hidden' : visibleIndex > 0 ? 'border-l border-ink/20' : ''}`.trim();
 
 const cards = booking.cards.map((card) => {
   // All options across the offered locations, in duration order.
@@ -49,8 +50,8 @@ const cards = booking.cards.map((card) => {
   for (const l of booking.locations) for (const o of card.options[l] ?? []) if (!all.has(o.id)) all.set(o.id, o);
   const union = [...all.values()].sort((a, b) => a.minutes - b.minutes);
   const visible = card.options[loc0] ?? [];
-  // Default: the first bookable duration (90 min when 60 is unavailable for mobile).
-  const selected = visible.find((o) => o.available);
+  // Default: the first (shortest) offered duration — 90 min for mobile.
+  const selected = visible[0];
   const n = (visible.length >= 3 ? 3 : 2) as 2 | 3;
   return { ...card, union, visible, selected, n };
 });
@@ -62,7 +63,6 @@ const clientData = {
   span: SPAN,
   cards: Object.fromEntries(booking.cards.map((c) => [c.key, { options: c.options, locationLine: c.locationLine }])),
 };
-const unavailable = (o: OptionView | undefined) => o && !o.available;
 const banner = booking.banner;
 ---
 
@@ -119,6 +119,35 @@ const banner = booking.banner;
       </fieldset>
     )}
 
+    {booking.locationSelector && (
+      <fieldset id="location-selector" data-location-selector class="mb-3 md:mb-5 min-w-0 scroll-mt-[81px] md:scroll-mt-[97px]">
+        <legend class="sr-only">{booking.locationSelector.legend}</legend>
+        <div class="grid grid-cols-2 gap-2 md:gap-3 md:max-w-[520px]">
+          <label class="flex min-w-0 items-start gap-2.5 rounded-[6px] border border-terra/50 bg-paper px-3 py-2.5 md:px-4 md:py-3 cursor-default">
+            <input type="radio" class="peer sr-only" name="booking-location" value="mobile" autocomplete="off" checked />
+            <span aria-hidden="true" class="mt-[3px] flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-terra">
+              <span class="h-2 w-2 rounded-full bg-terra"></span>
+            </span>
+            <span class="min-w-0">
+              <span class="block text-[15px] leading-5 font-semibold text-ink">{booking.locationSelector.mobile.title}</span>
+              <span class="mt-0.5 block text-[13px] leading-[18px] text-ink/70">{booking.locationSelector.mobile.subtitle}</span>
+            </span>
+          </label>
+          <label class="flex min-w-0 items-start gap-2.5 rounded-[6px] border border-ink/15 px-3 py-2.5 md:px-4 md:py-3 cursor-default">
+            <input type="radio" class="sr-only" name="booking-location" value="studio" autocomplete="off" disabled />
+            <span aria-hidden="true" class="mt-[3px] h-4 w-4 shrink-0 rounded-full border border-ink/25"></span>
+            <span class="min-w-0">
+              <span class="block text-[15px] leading-5 font-semibold text-ink/60">{booking.locationSelector.studio.title}</span>
+              <span class="mt-0.5 block text-[13px] leading-[18px] text-ink/60">{booking.locationSelector.studio.subtitle}</span>
+            </span>
+          </label>
+        </div>
+        {booking.locationSelector.helper && (
+          <p class="mt-2 text-[13px] leading-[18px] text-ink/70">{booking.locationSelector.helper}</p>
+        )}
+      </fieldset>
+    )}
+
     <div id="session-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5">
       {cards.map((s) => (
         <article
@@ -136,20 +165,23 @@ const banner = booking.banner;
           <p class="mt-2 text-[15px] md:text-base leading-[1.4] text-ink/70 max-w-prose2">{s.description}</p>
 
           <div class="mt-auto pt-4">
+            {/* Static single duration, styled as one selected segment of the
+                two-option selector (232px grid incl. 1px border → 115px column). */}
             <p
               data-static-duration
-              class={`flex min-h-[44px] items-center font-sans text-[17px] leading-6 font-semibold text-ink tabular-nums ${s.visible.length === 1 ? '' : 'hidden'}`}
+              class={`w-[117px] max-w-full rounded-[8px] border border-ink/20 overflow-hidden ${s.visible.length === 1 ? '' : 'hidden'}`}
             >
-              <span class="sr-only">{`${tr.durationLabel}: `}</span><span data-static-value>{s.selected ? `${s.selected.minutes} ${tr.minLabel}` : ''}</span>
+              <span class="flex min-h-[44px] w-full min-w-0 items-center justify-center whitespace-nowrap px-3 font-sans text-[17px] leading-6 font-semibold text-ink tabular-nums bg-terra/10">
+                <span class="sr-only">{`${tr.durationLabel}: `}</span><span data-static-value>{s.selected ? `${s.selected.minutes} ${tr.minLabel}` : ''}</span>
+              </span>
             </p>
-            <fieldset data-duration class={`relative min-w-0 ${s.visible.length > 1 ? '' : 'hidden'}`}>
+            <fieldset data-duration class={`min-w-0 ${s.visible.length > 1 ? '' : 'hidden'}`}>
               <legend class="sr-only">{`${s.title}: ${tr.durationLabel}`}</legend>
               <div data-grid class={GRID[s.n]}>
                 {s.union.map((o) => {
                   const vi = s.visible.findIndex((v) => v.id === o.id);
-                  const off = unavailable(s.visible[vi]);
                   return (
-                    <label data-option={o.id} class={labelClass(vi, !off)}>
+                    <label data-option={o.id} class={labelClass(vi)}>
                       <input
                         type="radio"
                         class="peer sr-only"
@@ -157,26 +189,12 @@ const banner = booking.banner;
                         value={o.id}
                         autocomplete="off"
                         checked={o.id === s.selected?.id}
-                        aria-disabled={off ? 'true' : undefined}
-                        aria-describedby={off ? `duration-tip-${s.key}` : undefined}
                       />
-                      {/* Opacity on the text only, so the keyboard focus ring stays fully visible. */}
-                      <span class={SPAN[s.n]}><span data-option-text class={off ? 'opacity-40' : undefined}>{`${o.minutes} ${tr.minLabel}`}</span></span>
+                      <span class={SPAN[s.n]}>{`${o.minutes} ${tr.minLabel}`}</span>
                     </label>
                   );
                 })}
               </div>
-              {/* Contextual explanation for unavailable durations (no modal). */}
-              <div
-                id={`duration-tip-${s.key}`}
-                data-duration-tip
-                role="tooltip"
-                class="pointer-events-none absolute bottom-full left-0 z-20 mb-2 hidden w-max max-w-[15rem] rounded-[6px] bg-ink px-3 py-2 text-[13px] leading-5 text-ivory shadow-sm"
-              >
-                {booking.unavailableText}
-                <span data-tip-caret aria-hidden="true" class="absolute top-full h-0 w-0 border-x-[6px] border-t-[6px] border-x-transparent border-t-ink"></span>
-              </div>
-              <p data-tip-live aria-live="polite" class="sr-only"></p>
             </fieldset>
 
             <p data-note aria-live="polite" class="mt-2 text-[14px] leading-5 text-ink/80">
@@ -243,7 +261,6 @@ const banner = booking.banner;
         calLink: string;
         calNs: string;
         waHref: string;
-        available: boolean;
       };
       type Data = {
         defaultLocation: string;
@@ -286,57 +303,6 @@ const banner = booking.banner;
         }
       };
 
-      // ----- Tooltip for unavailable durations -------------------------------
-      let tipTimer = 0;
-      let openTip: HTMLElement | null = null;
-      const hideTip = () => {
-        window.clearTimeout(tipTimer);
-        openTip?.classList.add('hidden');
-        openTip = null;
-      };
-      const showTip = (card: HTMLElement, label: HTMLElement) => {
-        const tip = card.querySelector<HTMLElement>('[data-duration-tip]');
-        const fieldset = card.querySelector<HTMLElement>('[data-duration]');
-        if (!tip || !fieldset) return;
-        hideTip();
-        tip.classList.remove('hidden');
-        // Anchor above the tapped option, kept inside the card.
-        const fr = fieldset.getBoundingClientRect();
-        const lr = label.getBoundingClientRect();
-        const cardRight = card.getBoundingClientRect().right - 8;
-        const left = Math.max(0, Math.min(lr.left - fr.left, cardRight - fr.left - tip.offsetWidth));
-        tip.style.left = `${left}px`;
-        const caret = tip.querySelector<HTMLElement>('[data-tip-caret]');
-        if (caret) caret.style.left = `${Math.max(8, lr.left - fr.left - left + lr.width / 2 - 6)}px`;
-        // Screen readers: announce the explanation once.
-        const live = card.querySelector<HTMLElement>('[data-tip-live]');
-        if (live) {
-          live.textContent = '';
-          window.setTimeout(() => (live.textContent = tip.textContent?.trim() || ''), 30);
-        }
-        openTip = tip;
-        tipTimer = window.setTimeout(hideTip, 3000);
-      };
-      document.addEventListener('pointerdown', (e) => {
-        if (openTip && !(e.target as Element)?.closest?.('label[data-option]')) hideTip();
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') hideTip();
-      });
-      // Demand signal only — a separate event name, never a booking attempt.
-      const trackUnavailable = (o: Opt) => {
-        const track = (window as any).trackById;
-        if (o.track && typeof track === 'function') {
-          try {
-            track(o.track, 'unavailable_duration_tap');
-          } catch (e) { /* analytics must never break the page */ }
-        }
-      };
-      const onUnavailable = (card: HTMLElement, label: HTMLElement, o: Opt) => {
-        showTip(card, label);
-        trackUnavailable(o);
-      };
-
       const apply = (card: HTMLElement, o: Opt | undefined) => {
         if (o) card.dataset.selected = o.id;
         const price = card.querySelector<HTMLElement>('[data-price]');
@@ -357,23 +323,10 @@ const banner = booking.banner;
         if (grid) grid.className = data.grid[n];
         card.querySelectorAll<HTMLElement>('label[data-option]').forEach((label) => {
           const i = list.findIndex((o) => o.id === label.dataset.option);
-          const off = i >= 0 && !list[i].available;
-          label.className = `block min-w-0 ${off ? 'cursor-not-allowed' : 'cursor-pointer'} ${i < 0 ? 'hidden' : i > 0 ? 'border-l border-ink/20' : ''}`.trim();
+          label.className = `block min-w-0 cursor-pointer ${i < 0 ? 'hidden' : i > 0 ? 'border-l border-ink/20' : ''}`.trim();
           const span = label.querySelector('span');
           if (span) span.className = data.span[n];
-          label.querySelector('[data-option-text]')?.classList.toggle('opacity-40', off);
-          const input = label.querySelector('input');
-          if (input) {
-            if (off) {
-              input.setAttribute('aria-disabled', 'true');
-              input.setAttribute('aria-describedby', `duration-tip-${card.dataset.card}`);
-            } else {
-              input.removeAttribute('aria-disabled');
-              input.removeAttribute('aria-describedby');
-            }
-          }
         });
-        hideTip();
         card.querySelector('[data-duration]')?.classList.toggle('hidden', list.length <= 1);
         card.querySelector('[data-static-duration]')?.classList.toggle('hidden', list.length !== 1);
         const staticValue = card.querySelector('[data-static-value]');
@@ -383,38 +336,19 @@ const banner = booking.banner;
 
         const radios = Array.from(card.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
         const current = radios.find((r) => r.checked)?.value;
-        // Keep the selection if it is still bookable here (e.g. switching from
+        // Keep the selection if it is still offered here (e.g. switching from
         // Studio 60 min to Mobile selects 90 min).
-        const chosen =
-          (keepSelection && list.find((o) => o.id === current && o.available)) || list.find((o) => o.available);
+        const chosen = (keepSelection && list.find((o) => o.id === current)) || list[0];
         radios.forEach((r) => (r.checked = r.value === chosen?.id));
         apply(card, chosen);
       };
 
       const cards = Array.from(document.querySelectorAll<HTMLElement>('#session-cards [data-service]'));
       cards.forEach((card) => {
-        // Pointer taps and Space on an unavailable option: cancel the selection
-        // (selected duration, price and CTA stay unchanged) and explain.
-        card.querySelectorAll<HTMLElement>('label[data-option]').forEach((label) =>
-          label.addEventListener('click', (e) => {
-            const o = optionsFor(card).find((x) => x.id === label.dataset.option);
-            if (!o || o.available) return;
-            e.preventDefault();
-            onUnavailable(card, label, o);
-          }),
-        );
         card.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((r) =>
           r.addEventListener('change', () => {
             if (!r.checked) return;
             const o = optionsFor(card).find((x) => x.id === r.value);
-            if (o && !o.available) {
-              // Arrow-key navigation landed on it: restore the previous choice.
-              const prev = card.querySelector<HTMLInputElement>(`input[type="radio"][value="${card.dataset.selected}"]`);
-              if (prev) prev.checked = true;
-              const label = r.closest<HTMLElement>('label');
-              if (label) onUnavailable(card, label, o);
-              return;
-            }
             apply(card, o);
             // A real visitor change only: 'change' never fires for the already
             // selected radio or for the programmatic initialization below.
@@ -431,8 +365,8 @@ const banner = booking.banner;
         render(card, false);
       });
 
-      // Studio + Mobile: location choice.
-      document.querySelectorAll<HTMLInputElement>('input[name="booking-location"]').forEach((r) => {
+      // Studio + Mobile: location choice (the mobile-only selector is static).
+      document.querySelectorAll<HTMLInputElement>('[data-location-choice] input[name="booking-location"]').forEach((r) => {
         r.checked = r.value === data.defaultLocation;
         r.addEventListener('change', () => {
           if (!r.checked) return;

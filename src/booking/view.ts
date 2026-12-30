@@ -61,6 +61,7 @@ const COPY = {
       studio_request: 'Request a session',
       paused: 'View sessions',
     },
+    heroCta: 'Book a massage',
     ledeMobile: 'Traditional Thai massage and aroma oil massage in Munich. Slow, attentive sessions at your home, adapted to your body.',
     ledeBoth: 'Traditional Thai massage and aroma oil massage in Munich. Slow, attentive sessions in Schwabing or at your home, adapted to your body.',
     ledeNeutral: 'Traditional Thai massage and aroma oil massage in Munich. Slow, attentive sessions, adapted to your body.',
@@ -104,7 +105,13 @@ const COPY = {
         : 'Please contact me via WhatsApp so we can discuss your location, travel time and availability.'),
     faqHomePaused: 'New appointments are currently paused. Please contact me via WhatsApp for details.',
     mapText: 'View the approximate location on Google Maps.',
-    unavailable: (min: number) => `Mobile massages are available from ${min} minutes.`,
+    selector: {
+      mobileTitle: 'At your place',
+      mobileSub: (min: number) => `Mobile massage · From ${min} min`,
+      studioTitle: 'At the studio',
+      studioSub: 'Currently unavailable',
+      helper: '60-minute sessions will return when studio appointments resume.',
+    },
     waPhrase: /contact me (?:via|on|through) WhatsApp/i,
   },
   de: {
@@ -115,6 +122,7 @@ const COPY = {
       studio_request: 'Termin anfragen',
       paused: 'Massagen ansehen',
     },
+    heroCta: 'Massage buchen',
     ledeMobile: 'Traditionelle Thai-Massage und Aromaölmassage in München. Ruhige, achtsame Sessions bei dir zu Hause, individuell auf dich abgestimmt.',
     ledeBoth: 'Traditionelle Thai-Massage und Aromaölmassage in München. Ruhige, achtsame Sessions in Schwabing oder bei dir zu Hause, individuell auf dich abgestimmt.',
     ledeNeutral: 'Traditionelle Thai-Massage und Aromaölmassage in München. Ruhige, achtsame Sessions, individuell auf dich abgestimmt.',
@@ -158,7 +166,13 @@ const COPY = {
         : 'Bitte kontaktiere mich über WhatsApp, damit wir deinen Standort, die Anfahrtszeit und die Verfügbarkeit besprechen können.'),
     faqHomePaused: 'Neue Termine sind aktuell pausiert. Bitte kontaktiere mich über WhatsApp für Details.',
     mapText: 'Ungefähren Standort in Google Maps ansehen.',
-    unavailable: (min: number) => `Mobile Massagen sind ab ${min} Minuten möglich.`,
+    selector: {
+      mobileTitle: 'Bei dir zu Hause',
+      mobileSub: (min: number) => `Mobile Massage · Ab ${min} Min.`,
+      studioTitle: 'Im Studio',
+      studioSub: 'Aktuell nicht verfügbar',
+      helper: '60-minütige Massagen sind wieder verfügbar, sobald Studiotermine angeboten werden.',
+    },
     waPhrase: /kontaktiere mich (?:bitte )?(?:über|per) WhatsApp/i,
   },
 };
@@ -176,8 +190,6 @@ export interface OptionView {
   calLink: string;
   calNs: string;
   waHref: string;
-  /** false → shown at reduced opacity, cannot be selected (mobile minimum duration). */
-  available: boolean;
 }
 
 export interface CardView {
@@ -207,7 +219,8 @@ export interface BookingView {
   periodId: string | null;
   locations: Location[];
   defaultLocation: Location;
-  hero: { label: string; note: string | null; lede: string | null };
+  /** label: header nav CTA; cta: hero / floating CTA (scrolls to the cards). */
+  hero: { label: string; cta: string; note: string | null; lede: string | null };
   banner: {
     heading: string;
     description: string;
@@ -217,13 +230,22 @@ export interface BookingView {
     descriptionLink: { before: string; text: string; after: string; href: string; track: string } | null;
   };
   choice: { legend: string; labels: Record<Location, string> } | null;
+  /**
+   * Compact location selector shown while only mobile sessions are offered
+   * (studio not offered by the active admin booking mode): mobile selected,
+   * studio shown as unavailable. null in studio / studio+mobile / paused modes.
+   */
+  locationSelector: {
+    legend: string;
+    mobile: { title: string; subtitle: string };
+    studio: { title: string; subtitle: string };
+    helper: string | null;
+  } | null;
   cards: CardView[];
   secondary: CtaView | null;
   exitFeedback: { href: string; track: string };
   faq: Record<string, FaqOverride>;
   anyOnline: boolean;
-  /** Tooltip for unavailable (too short) mobile durations. */
-  unavailableText: string;
 }
 
 export function waHref(number: string, message: string): string {
@@ -250,9 +272,9 @@ export function buildView(config: BookingConfig, lang: Lang, date: string): Book
     for (const loc of locations) {
       // Paused: no location promise on the cards.
       locationLine[loc] = paused ? '' : loc === 'mobile' ? c.locMobile : c.locStudio;
-      // Mobile: shorter durations stay visible but unavailable (explained by a
-      // tooltip). Paused keeps the plain mobile list.
-      const list = loc === 'mobile' && paused ? svc.options.filter((o) => o.minutes >= s.mobileMinMinutes) : svc.options;
+      // Mobile: only durations from the configured minimum are offered. The
+      // studio list (SERVICES) stays complete for when studio sessions return.
+      const list = loc === 'mobile' ? svc.options.filter((o) => o.minutes >= s.mobileMinMinutes) : svc.options;
       options[loc] = list.map((o) => {
         const linkKey = `${loc}_${svc.key.replace(/-/g, '_')}_${o.minutes}` as LinkKey;
         const url = s.links[linkKey] ?? '';
@@ -265,15 +287,9 @@ export function buildView(config: BookingConfig, lang: Lang, date: string): Book
           calLink: '',
           calNs: '',
           waHref: '',
-          available: true,
         };
         const trackKey = svc.key.replace(/-/g, '_');
         if (paused) return { ...base, action: 'none' as const, label: '', track: '' };
-        if (loc === 'mobile' && o.minutes < s.mobileMinMinutes) {
-          // Not bookable: no action; taps are tracked as demand, not as booking attempts.
-          const short = svc.key === 'aroma-oil' ? 'oil' : svc.key;
-          return { ...base, available: false, action: 'none' as const, label: '', track: `unavailable_mobile_${short}_${o.minutes}` };
-        }
         if (channel[loc] === 'online' && url) {
           return {
             ...base,
@@ -364,14 +380,22 @@ export function buildView(config: BookingConfig, lang: Lang, date: string): Book
     periodId: r.period?.id ?? null,
     locations,
     defaultLocation: locations[0],
-    hero: { label: heroLabel, note, lede },
+    hero: { label: heroLabel, cta: paused ? c.hero.paused : c.heroCta, note, lede },
     banner: { heading: b.heading, description: b.description, extra: b.extra, cta: bannerCta, descriptionLink },
     choice: locations.length > 1 ? { legend: c.choiceLegend, labels: { mobile: c.choiceMobile, studio: c.choiceStudio } } : null,
     cards,
     secondary,
     exitFeedback: { href: wa(c.msgAltDate[scope]), track: 'whatsapp_alt_date_exit' },
     faq,
+    locationSelector:
+      !paused && locations.length === 1 && locations[0] === 'mobile'
+        ? {
+            legend: c.choiceLegend,
+            mobile: { title: c.selector.mobileTitle, subtitle: c.selector.mobileSub(s.mobileMinMinutes) },
+            studio: { title: c.selector.studioTitle, subtitle: c.selector.studioSub },
+            helper: s.mobileMinMinutes > 60 ? c.selector.helper : null,
+          }
+        : null,
     anyOnline,
-    unavailableText: c.unavailable(s.mobileMinMinutes),
   };
 }

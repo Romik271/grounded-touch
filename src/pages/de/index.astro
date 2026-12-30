@@ -25,7 +25,7 @@ const { view: booking, preview } = await homepageBooking(Astro, 'de');
       lang="de"
       trustMarker="Ausbildung in Chiang Mai, Thailand"
       lede={booking.hero.lede ?? strings.de.short.heroLede}
-      requestMode={{ label: booking.hero.label, note: booking.hero.note }}
+      requestMode={{ label: booking.hero.cta, note: booking.hero.note }}
     />
   </div>
   <ApproachShort lang="de" />
@@ -118,22 +118,38 @@ const { view: booking, preview } = await homepageBooking(Astro, 'de');
       bookBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const target = document.getElementById('sessions');
+        // Location selector above the cards (its scroll-margin clears the
+        // fixed header); #sessions when the active mode has no selector.
+        const target = document.getElementById('location-selector') || document.getElementById('sessions');
         if (target) target.scrollIntoView({ behavior: 'smooth' });
       });
 
       const mediaQuery = window.matchMedia('(max-width: 767px)');
 
+      // Invisible stand-in that keeps the button's space in the (off-screen)
+      // hero while docked, so restoring the button doesn't shift the page and
+      // a CTA scroll lands exactly on its target.
+      const placeholder = document.createElement('span');
+      placeholder.setAttribute('aria-hidden', 'true');
+      placeholder.style.display = 'inline-block';
+      placeholder.style.visibility = 'hidden';
+
       const restoreBtn = () => {
         if (bookBtn.parentNode === dock) {
           originalParent.insertBefore(bookBtn, originalNext);
         }
+        placeholder.remove();
         bookBtn.setAttribute('data-track', 'book_session_hero');
       };
 
       const dockBtn = () => {
         if (isDocked) return;
         isDocked = true;
+        if (bookBtn.parentNode === originalParent) {
+          placeholder.style.width = `${bookBtn.offsetWidth}px`;
+          placeholder.style.height = `${bookBtn.offsetHeight}px`;
+          originalParent.insertBefore(placeholder, bookBtn);
+        }
         dock.appendChild(bookBtn);
         bookBtn.setAttribute('data-track', 'book_session_floating');
         void dock.offsetWidth;
