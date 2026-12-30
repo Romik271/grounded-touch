@@ -19,7 +19,7 @@ const seo = strings.de.seo;
 const { view: booking, preview } = await homepageBooking(Astro, 'de');
 ---
 
-<BaseLayout lang="de" title={seo.title} description={seo.description} navCta={{ label: booking.hero.label }} preview={preview}>
+<BaseLayout lang="de" title={seo.title} description={seo.description} navCta={{ label: booking.hero.cta }} preview={preview}>
   <div id="short-hero-wrap">
     <Hero
       lang="de"

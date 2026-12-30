@@ -91,19 +91,21 @@ const COPY = {
       studio: 'Hi Roman, I’d like to request another date for a session in Munich-Schwabing.',
       any: 'Hi Roman, I’d like to request another date.',
     },
-    faqWhereMobile: (area: string, online: boolean) =>
-      `All sessions currently take place at your home in Munich, not at my previous location in Schwabing. ${area}\n\n` +
-      (online ? 'You can book available dates online, or contact me via WhatsApp for other dates.' : 'Please contact me via WhatsApp to arrange an appointment.'),
+    faqWhereMobile: (online: boolean) =>
+      'Sessions currently take place at your home in central Munich. Please provide the address where the massage will take place when booking.\n\n' +
+      (online ? 'You can book available dates online or contact me via WhatsApp to enquire about other dates.' : 'Please contact me via WhatsApp to arrange an appointment.'),
     faqWhereStudio: (loc: string) => `${loc}\n\nView the approximate location on Google Maps.\n\nThe exact address will be shared in your booking confirmation.`,
     faqWhereBoth: (loc: string, area: string) =>
       `You can choose between two options.\n\nIn Schwabing: ${loc}\n\nView the approximate location on Google Maps.\n\nAt your home: ${area}`,
     faqWherePaused: 'New appointments are currently paused. Please contact me via WhatsApp for details.',
     faqHome: (min: number, online: boolean) =>
-      `Yes. Mobile massages within Munich are available for sessions of ${min} minutes or longer. ` +
+      `Yes. Home visits in central Munich are available for sessions of ${min} minutes or longer. ` +
       (online
-        ? 'You can book available dates online, or contact me via WhatsApp for other dates.'
+        ? 'Book available dates online or contact me via WhatsApp to enquire about another date.'
         : 'Please contact me via WhatsApp so we can discuss your location, travel time and availability.'),
     faqHomePaused: 'New appointments are currently paused. Please contact me via WhatsApp for details.',
+    /** Phrase of faqHome that carries the FAQ's existing inline WhatsApp link. */
+    faqHomeLink: (_online: boolean) => 'contact me via WhatsApp',
     mapText: 'View the approximate location on Google Maps.',
     selector: {
       mobileTitle: 'At your place',
@@ -152,19 +154,21 @@ const COPY = {
       studio: 'Hallo Roman, ich möchte einen anderen Termin in München-Schwabing anfragen.',
       any: 'Hallo Roman, ich möchte einen anderen Termin anfragen.',
     },
-    faqWhereMobile: (area: string, online: boolean) =>
-      `Alle Massagen finden aktuell bei dir zu Hause in München statt – nicht an meinem bisherigen Standort in Schwabing. ${area}\n\n` +
-      (online ? 'Verfügbare Termine kannst du online buchen, für andere Termine kontaktiere mich bitte per WhatsApp.' : 'Für eine Terminvereinbarung kontaktiere mich bitte per WhatsApp.'),
+    faqWhereMobile: (online: boolean) =>
+      'Die Massagen finden aktuell bei dir zu Hause in zentralen Münchner Stadtteilen statt. Bitte gib bei der Buchung die Adresse an, an der die Massage stattfinden soll.\n\n' +
+      (online ? 'Verfügbare Termine kannst du online buchen. Für andere Termine kannst du mich per WhatsApp kontaktieren.' : 'Für eine Terminvereinbarung kontaktiere mich bitte per WhatsApp.'),
     faqWhereStudio: (loc: string) => `${loc}\n\nUngefähren Standort in Google Maps ansehen.\n\nDie genaue Adresse erhältst du mit deiner Buchungsbestätigung.`,
     faqWhereBoth: (loc: string, area: string) =>
       `Du kannst zwischen zwei Möglichkeiten wählen.\n\nIn Schwabing: ${loc}\n\nUngefähren Standort in Google Maps ansehen.\n\nBei dir zu Hause: ${area}`,
     faqWherePaused: 'Neue Termine sind aktuell pausiert. Bitte kontaktiere mich über WhatsApp für Details.',
     faqHome: (min: number, online: boolean) =>
-      `Ja. Mobile Massagen innerhalb Münchens sind ab ${min} Minuten möglich. ` +
+      `Ja. Hausbesuche in zentralen Münchner Stadtteilen sind ab ${min} Minuten möglich. ` +
       (online
-        ? 'Verfügbare Termine kannst du online buchen, für andere Termine kontaktiere mich bitte über WhatsApp.'
+        ? 'Verfügbare Termine kannst du online buchen. Für einen anderen Termin kontaktiere mich bitte per WhatsApp.'
         : 'Bitte kontaktiere mich über WhatsApp, damit wir deinen Standort, die Anfahrtszeit und die Verfügbarkeit besprechen können.'),
     faqHomePaused: 'Neue Termine sind aktuell pausiert. Bitte kontaktiere mich über WhatsApp für Details.',
+    /** Phrase of faqHome that carries the FAQ's existing inline WhatsApp link. */
+    faqHomeLink: (online: boolean) => (online ? 'per WhatsApp' : 'über WhatsApp'),
     mapText: 'Ungefähren Standort in Google Maps ansehen.',
     selector: {
       mobileTitle: 'Bei dir zu Hause',
@@ -212,6 +216,8 @@ export interface FaqOverride {
   a: string;
   /** Keep the original link when its text is still part of the answer. */
   keepLink?: boolean;
+  /** Answer phrase to carry the kept link, when it differs from the original link text. */
+  linkText?: string;
 }
 
 export interface BookingView {
@@ -219,7 +225,7 @@ export interface BookingView {
   periodId: string | null;
   locations: Location[];
   defaultLocation: Location;
-  /** label: header nav CTA; cta: hero / floating CTA (scrolls to the cards). */
+  /** label: mode-specific booking label; cta: header, hero and floating CTA (scroll to the cards). */
   hero: { label: string; cta: string; note: string | null; lede: string | null };
   banner: {
     heading: string;
@@ -350,11 +356,11 @@ export function buildView(config: BookingConfig, lang: Lang, date: string): Book
     faq.faq_where_does_it_happen = { a: c.faqWherePaused };
     faq.faq_mobile_massage = { a: c.faqHomePaused, keepLink: true };
   } else if (scope === 'mobile') {
-    faq.faq_where_does_it_happen = { a: c.faqWhereMobile(s.mobileArea[lang], mobileOnline) };
-    faq.faq_mobile_massage = { a: c.faqHome(s.mobileMinMinutes, mobileOnline), keepLink: true };
+    faq.faq_where_does_it_happen = { a: c.faqWhereMobile(mobileOnline) };
+    faq.faq_mobile_massage = { a: c.faqHome(s.mobileMinMinutes, mobileOnline), keepLink: true, linkText: c.faqHomeLink(mobileOnline) };
   } else if (scope === 'any') {
     faq.faq_where_does_it_happen = { a: c.faqWhereBoth(s.studioLocation[lang], s.mobileArea[lang]), keepLink: true };
-    faq.faq_mobile_massage = { a: c.faqHome(s.mobileMinMinutes, mobileOnline), keepLink: true };
+    faq.faq_mobile_massage = { a: c.faqHome(s.mobileMinMinutes, mobileOnline), keepLink: true, linkText: c.faqHomeLink(mobileOnline) };
   } else {
     faq.faq_where_does_it_happen = { a: c.faqWhereStudio(s.studioLocation[lang]), keepLink: true };
   }

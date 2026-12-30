@@ -37,7 +37,9 @@ const year = new Date().getFullYear();
             </svg>
           </a>
           <a
-            href="https://wa.me/4915233935530?text=Hi%20Roman%2C%20I%20would%20like%20to%20book%20a%20massage."
+            href={lang === 'de' && /^\/de\/?$/.test(Astro.url.pathname)
+              ? 'https://wa.me/4915233935530?text=Hallo%20Roman%2C%20ich%20m%C3%B6chte%20eine%20mobile%20Massage%20bei%20mir%20zu%20Hause%20in%20M%C3%BCnchen%20anfragen.'
+              : 'https://wa.me/4915233935530?text=Hi%20Roman%2C%20I%20would%20like%20to%20book%20a%20massage.'}
             target="_blank"
             rel="noopener noreferrer"
             data-track="whatsapp_footer"

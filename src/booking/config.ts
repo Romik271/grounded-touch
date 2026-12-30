@@ -108,13 +108,13 @@ export const DEFAULT_BANNERS: Record<BookingMode, Record<Lang, BannerCopy>> = {
     en: {
       heading: 'Mobile massages in Munich',
       description:
-        'Online booking is currently open for mobile massages this week. For other dates, please contact me via WhatsApp.',
+        'Book the dates available in the calendar online. For other dates, please contact me via WhatsApp.',
       extra: 'All sessions take place at your home.',
     },
     de: {
       heading: 'Mobile Massagen in München',
       description:
-        'Mobile Massagen können diese Woche direkt online gebucht werden. Für andere Termine kontaktiere mich über WhatsApp.',
+        'Die im Kalender verfügbaren Termine kannst du direkt online buchen. Für andere Termine kontaktiere mich bitte per WhatsApp.',
       extra: 'Alle Massagen finden bei dir zu Hause statt.',
     },
   },
@@ -170,8 +170,8 @@ export const DEFAULT_SETTINGS: BookingSettings = {
     de: 'Ein privater Raum in München-Schwabing, etwa 8 Gehminuten von der U-Bahn-Station Münchner Freiheit entfernt.',
   },
   mobileArea: {
-    en: 'I come to your home anywhere within Munich. Please share your address when booking.',
-    de: 'Ich komme innerhalb Münchens zu dir nach Hause. Bitte gib deine Adresse bei der Buchung an.',
+    en: 'I come to your home in central Munich. Please share your address when booking.',
+    de: 'Ich komme in zentralen Münchner Stadtteilen zu dir nach Hause. Bitte gib deine Adresse bei der Buchung an.',
   },
 };
 

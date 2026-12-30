@@ -105,7 +105,7 @@ export const strings = {
     },
     seo: {
       title: 'Thai & Aroma Oil Massage in Munich | Grounded Touch',
-      description: 'Traditional Thai massage and aroma oil massage with Roman in Munich-Schwabing. Individual sessions in a calm private space. Choose your massage and book online.',
+      description: 'Traditional Thai massage and aroma oil massage with Roman at your home in central Munich. Sessions from 90 minutes. Book available dates online or enquire via WhatsApp.',
     },
     short: {
       // Homepage-only hero paragraph (Hero.astro `lede` prop). hero.lede stays
@@ -205,7 +205,7 @@ export const strings = {
           },
           {
             q: 'What should I wear?',
-            a: 'You can wear loose, comfortable clothes or just underwear - whichever feels more comfortable for you.',
+            a: 'For traditional Thai massage, wear loose, comfortable clothing that allows you to move freely. For aroma oil massage, you can keep your underwear on. We’ll discuss what feels comfortable for you before the session.',
           },
           {
             q: 'How does it feel?',
@@ -217,7 +217,7 @@ export const strings = {
           },
           {
             q: 'Can I book a massage at my place?',
-            a: 'Yes. Mobile sessions within Munich are available on request. Please contact me via WhatsApp before booking so we can discuss your location, travel time and availability.',
+            a: 'Yes. Mobile sessions in central Munich are available on request. Please contact me via WhatsApp before booking so we can discuss your location, travel time and availability.',
             link: {
               text: 'contact me via WhatsApp',
               href: 'https://wa.me/4915233935530?text=Hi%20Roman%2C%20I%20would%20like%20to%20book%20a%20massage.',
@@ -345,7 +345,7 @@ export const strings = {
     },
     seo: {
       title: 'Thai-Massage & Aromaölmassage München | Grounded Touch',
-      description: 'Traditionelle Thai-Massage und Aromaölmassage bei Roman in München-Schwabing. Individuelle Sessions in ruhiger Atmosphäre. Massage auswählen und online buchen.',
+      description: 'Traditionelle Thai-Massage und Aromaölmassage bei dir zu Hause in zentralen Münchner Stadtteilen. Ab 90 Minuten. Freie Termine online buchen oder per WhatsApp anfragen.',
     },
     short: {
       heroLede: 'Traditionelle Thai-Massage und Aromaölmassage in München-Schwabing. Ruhige, achtsame Sessions in einem privaten Raum, individuell auf dich abgestimmt.',
@@ -444,7 +444,7 @@ export const strings = {
           },
           {
             q: 'Was soll ich anziehen?',
-            a: 'Du kannst lockere, bequeme Kleidung oder einfach Unterwäsche tragen - je nachdem, womit du dich wohler fühlst.',
+            a: 'Für die traditionelle Thai-Massage trage lockere, bequeme Kleidung, in der du dich gut bewegen kannst. Bei der Aromaölmassage kannst du deine Unterwäsche anbehalten. Vor der Massage besprechen wir, womit du dich wohlfühlst.',
           },
           {
             q: 'Wie fühlt es sich an?',
@@ -456,10 +456,10 @@ export const strings = {
           },
           {
             q: 'Kann ich eine Massage bei mir zu Hause buchen?',
-            a: 'Ja. Mobile Massagen innerhalb Münchens sind auf Anfrage möglich. Bitte kontaktiere mich vor der Buchung über WhatsApp, damit wir deinen Standort, die Anfahrtszeit und die Verfügbarkeit besprechen können.',
+            a: 'Ja. Mobile Massagen in zentralen Münchner Stadtteilen sind auf Anfrage möglich. Bitte kontaktiere mich vor der Buchung über WhatsApp, damit wir deinen Standort, die Anfahrtszeit und die Verfügbarkeit besprechen können.',
             link: {
               text: 'über WhatsApp',
-              href: 'https://wa.me/4915233935530?text=Hi%20Roman%2C%20I%20would%20like%20to%20book%20a%20massage.',
+              href: 'https://wa.me/4915233935530?text=Hallo%20Roman%2C%20ich%20m%C3%B6chte%20eine%20mobile%20Massage%20bei%20mir%20zu%20Hause%20in%20M%C3%BCnchen%20anfragen.',
               track: 'whatsapp_contact',
             },
           },

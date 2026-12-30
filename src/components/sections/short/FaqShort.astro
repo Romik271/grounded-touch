@@ -38,6 +38,7 @@ const items = (tr.items as readonly FaqItem[]).map((f, i) => {
   const o = overrides[faqTrackIds[i]];
   if (!o) return f;
   const next: FaqItem = { ...f, a: o.a };
+  if (next.link && o.keepLink && o.linkText) next.link = { ...next.link, text: o.linkText };
   if (next.link && !(o.keepLink && o.a.includes(next.link.text))) delete next.link;
   return next;
 });
